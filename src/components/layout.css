@@ -1,0 +1,199 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.shell > main {
+  flex: 1;
+}
+
+/* ---------- Barra superior ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: rgba(20, 17, 15, 0.82);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid var(--line-dark);
+}
+.topbar__inner {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  height: 64px;
+}
+.topbar__nav {
+  display: flex;
+  gap: 1.8rem;
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+.topbar__nav a {
+  text-decoration: none;
+  color: var(--smoke-light);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: color 0.15s;
+}
+.topbar__nav a:hover,
+.topbar__nav a.active {
+  color: var(--paper);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+}
+.wordmark__pole {
+  width: 9px;
+  height: 30px;
+  border-radius: 3px;
+  box-shadow:
+    0 -4px 0 -1px var(--brass),
+    0 4px 0 -1px var(--brass);
+}
+.wordmark__text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 1.45rem;
+  line-height: 1;
+}
+.wordmark__text em {
+  color: var(--brass);
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--brick);
+  color: var(--paper);
+  font: 600 0.68rem/1 var(--mono);
+}
+
+/* ---------- Pie ---------- */
+.footer {
+  border-top: 1px solid var(--line-dark);
+  padding: 56px 0 calc(28px + var(--tabbar-h));
+  font-size: 0.9rem;
+}
+.footer__inner {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  gap: 2rem;
+}
+.footer__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.footer__col p {
+  margin: 0;
+}
+.footer__col a {
+  text-decoration: none;
+  color: var(--smoke-light);
+}
+.footer__col a:hover {
+  color: var(--paper);
+}
+.footer__tag {
+  color: var(--smoke);
+  margin-top: 0.8rem;
+}
+.muted {
+  color: var(--smoke);
+}
+.footer__legal {
+  margin-top: 48px;
+  color: var(--smoke);
+  font: 0.72rem var(--mono);
+  letter-spacing: 0.06em;
+}
+
+/* ---------- Barra inferior (móvil / app) ---------- */
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    --tabbar-h: calc(64px + var(--safe-bottom));
+  }
+  .topbar__nav,
+  .topbar__cta {
+    display: none;
+  }
+  .topbar__inner {
+    height: 56px;
+  }
+  .footer__inner {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer__inner > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: var(--tabbar-h);
+    padding-bottom: var(--safe-bottom);
+    background: rgba(20, 17, 15, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line-dark);
+  }
+  .tabbar a {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    color: var(--smoke);
+    text-decoration: none;
+  }
+  .tabbar a.active {
+    color: var(--paper);
+  }
+  .tabbar svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .tabbar .badge {
+    position: absolute;
+    top: 8px;
+    left: calc(50% + 6px);
+  }
+  .tabbar__main.active svg {
+    stroke: var(--brass);
+  }
+
+  /* en el flujo de reserva la barra de resumen ocupa ese espacio */
+  .shell--booking .tabbar {
+    display: none;
+  }
+  .shell--booking {
+    --tabbar-h: 0px;
+  }
+}

@@ -1,0 +1,50 @@
+.mine {
+  padding-top: clamp(32px, 6vw, 72px);
+  padding-bottom: calc(clamp(56px, 8vw, 96px) + var(--tabbar-h));
+}
+.mine__title {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  line-height: 1;
+  margin: 0.6rem 0 2rem;
+}
+.mine__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.2rem;
+  color: var(--smoke-light);
+  max-width: 28rem;
+}
+.mine__empty p {
+  margin: 0;
+}
+.mine__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 2rem 1.5rem;
+}
+.mine__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.mine__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.mine__cancel:hover {
+  color: #e0806f;
+}
+.mine__sub {
+  font: 0.72rem var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--smoke);
+  margin: 3.5rem 0 1.2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line-dark);
+}
+.mine__grid--past .ticket {
+  opacity: 0.55;
+  filter: none;
+}

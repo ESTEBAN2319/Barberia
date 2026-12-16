@@ -1,0 +1,15 @@
+node_modules
+dist
+dev-dist
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.playwright-mcp
+# Capacitor (cuando se agregue)
+android/app/build
+ios/App/Pods
