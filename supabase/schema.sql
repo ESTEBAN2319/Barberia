@@ -183,6 +183,7 @@ exception when duplicate_object then null; end $$;
 --   select id, 'Nombre del jefe', email, 'owner' from auth.users
 --   where email = 'correo-del-jefe@ejemplo.com';
 --
--- 3. Authentication → Providers → Email: desactivar "Confirm email"
---    (así los barberos que crea el jefe pueden entrar de inmediato).
+-- 3. Authentication → Providers → Email: dejar "Confirm email" activado.
+--    Cada barbero que crea el jefe recibe un correo y entra después de confirmarlo.
+--    Para correos reales configura un SMTP propio (Authentication → Emails).
 -- =====================================================================

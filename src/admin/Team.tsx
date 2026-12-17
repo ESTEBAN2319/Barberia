@@ -67,7 +67,7 @@ function BranchToggles({ value, onChange }: { value: BranchId[]; onChange: (v: B
   )
 }
 
-function AddForm({ onDone }: { onDone: () => void }) {
+function AddForm({ onDone, onCreated }: { onDone: () => void; onCreated: (email: string) => void }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -88,6 +88,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
     setBusy(true)
     try {
       await api.addStaff({ name: name.trim(), email: email.trim(), password, role, branches: branchIds, phone: phone.replace(/\D/g, '') || undefined, photo })
+      onCreated(email.trim())
       onDone()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo crear.')
@@ -146,7 +147,11 @@ function AddForm({ onDone }: { onDone: () => void }) {
         </p>
       )}
       <div className="add-form__foot">
-        <p>Entrégale el correo y la contraseña. Podrá cambiarla desde “Mi cuenta”.</p>
+        <p>
+          {api.mode === 'supabase'
+            ? 'Le llegará un correo para confirmar su cuenta. Después entra con este correo y la contraseña, y puede cambiarla desde “Mi cuenta”.'
+            : 'Entrégale el correo y la contraseña. Podrá cambiarla desde “Mi cuenta”.'}
+        </p>
         <button type="submit" className="btn btn--gold" disabled={busy}>
           {busy ? 'Creando…' : 'Crear cuenta'}
         </button>
@@ -224,6 +229,7 @@ export default function Team() {
   const { staff } = useAuth()
   const { data: team = [], loading } = useQuery(() => api.listStaff(), [])
   const [adding, setAdding] = useState(false)
+  const [created, setCreated] = useState<string | null>(null)
 
   if (staff?.role !== 'owner') return <Navigate to="/admin" replace />
 
@@ -248,7 +254,18 @@ export default function Team() {
         todo. “Desactivar” bloquea el acceso sin borrar el historial.
       </p>
 
-      {adding && <AddForm onDone={() => setAdding(false)} />}
+      {created && (
+        <p className="adm-notice" role="status">
+          {api.mode === 'supabase'
+            ? `Cuenta creada. Le enviamos un correo a ${created} para que la confirme; podrá entrar cuando toque el enlace.`
+            : `Cuenta creada para ${created}.`}
+          <button type="button" className="adm-icon-btn" onClick={() => setCreated(null)} aria-label="Cerrar aviso">
+            <XIcon />
+          </button>
+        </p>
+      )}
+
+      {adding && <AddForm onDone={() => setAdding(false)} onCreated={setCreated} />}
 
       {loading && !team.length ? (
         <p className="adm-empty">Cargando…</p>

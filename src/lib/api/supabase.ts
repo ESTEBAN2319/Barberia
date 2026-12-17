@@ -66,6 +66,9 @@ function fail(error: { message: string } | null): never {
   if (msg.includes('datos_invalidos')) throw new ApiError('Revisa tu nombre y celular.', 'invalid')
   if (msg.includes('fecha_invalida')) throw new ApiError('Esa fecha no está disponible.', 'invalid')
   if (msg.includes('Invalid login')) throw new ApiError('Correo o contraseña incorrectos.', 'auth')
+  if (msg.includes('Email not confirmed'))
+    throw new ApiError('Tu correo aún no está confirmado. Abre el correo que te llegó (revisa también spam) y toca el enlace.', 'auth')
+  if (/rate limit|too many/i.test(msg)) throw new ApiError('Se enviaron demasiados correos seguidos. Espera unos minutos e intenta de nuevo.', 'invalid')
   if (msg.includes('already registered')) throw new ApiError('Ya existe una cuenta con ese correo.', 'invalid')
   if (msg.includes('row-level security')) throw new ApiError('No tienes permiso para hacer esto.', 'forbidden')
   throw new ApiError(msg || 'Algo salió mal. Intenta de nuevo.')
@@ -192,9 +195,16 @@ export function createSupabaseApi(url: string, key: string): Api {
       const temp = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false, storageKey: 'cus-temp-signup' },
       })
-      const { data: signUp, error: e1 } = await temp.auth.signUp({ email: input.email.trim(), password: input.password })
+      // Supabase le envía al barbero un correo para confirmar; el enlace lo trae al ingreso del panel.
+      const { data: signUp, error: e1 } = await temp.auth.signUp({
+        email: input.email.trim(),
+        password: input.password,
+        options: { emailRedirectTo: `${window.location.origin}/admin/ingresar` },
+      })
       if (e1) fail(e1)
       if (!signUp.user) throw new ApiError('No se pudo crear la cuenta.')
+      // Con confirmación activa, un correo ya registrado vuelve sin identidades en lugar de dar error.
+      if (signUp.user.identities?.length === 0) throw new ApiError('Ya existe una cuenta con ese correo.', 'invalid')
       const row = {
         id: signUp.user.id,
         name: input.name.trim(),

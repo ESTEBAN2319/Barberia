@@ -31,14 +31,20 @@ Sin configuración la app corre en **modo demo**: todo se guarda en el navegador
 
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com) (región São Paulo, la más cercana).
 2. **SQL Editor → New query**: pega todo [`supabase/schema.sql`](supabase/schema.sql) y dale **Run**.
-3. **Authentication → Providers → Email**: desactiva **Confirm email**.
+3. **Authentication → Sign In / Providers → Email**: deja **Confirm email** activado (cada barbero confirma su cuenta
+   desde el correo que le llega). En **Authentication → URL Configuration** pon en *Site URL* la dirección de la página
+   publicada y agrega `http://localhost:5173/**` en *Redirect URLs* para pruebas.
+   Ojo: el correo que trae Supabase de fábrica solo envía unos pocos mensajes por hora y solo a correos del equipo del
+   proyecto. Para barberos reales configura un SMTP propio en **Authentication → Emails → SMTP Settings**
+   (por ejemplo Resend, gratis hasta 3.000 correos al mes).
 4. **Authentication → Users → Add user**: crea la cuenta del jefe (marca *Auto Confirm User*) y luego en el
    SQL Editor ejecuta (cambiando nombre y correo):
    ```sql
    insert into public.staff (id, name, email, role)
    select id, 'Nombre del jefe', email, 'owner' from auth.users where email = 'correo-del-jefe@ejemplo.com';
    ```
-5. Copia `.env.example` como `.env.local` y pon la URL y la *anon key* de **Project Settings → API**.
+5. Copia `.env.example` como `.env.local` y pon el *Project URL* y la clave **publishable** (`sb_publishable_…`, o la antigua *anon key*).
+   Nunca uses la clave **secret** (`sb_secret_…`) en la página.
 6. `npm run dev`, entra a `/admin` con la cuenta del jefe y crea a los barberos desde **Equipo**.
 
 Seguridad: las reglas RLS de la base de datos hacen que un barbero solo pueda leer y cambiar **sus** turnos,
