@@ -255,6 +255,15 @@ function Branches() {
                   <h3 className="serif branch__name">{b.name}</h3>
                   <p className="branch__blurb">{b.blurb}</p>
                   <p className="branch__addr">{b.address}</p>
+                  <div className="branch__map">
+                    <iframe
+                      title={`Mapa de ${b.name}`}
+                      src={`https://maps.google.com/maps?q=${encodeURIComponent(b.mapsQuery)}&z=17&hl=es&output=embed`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      allowFullScreen
+                    />
+                  </div>
                   <dl className="branch__hours">
                     {hoursRows(b).map((r) => (
                       <div key={r.label} className={r.days.includes(today) ? 'is-today' : ''}>
