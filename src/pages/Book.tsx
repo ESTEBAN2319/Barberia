@@ -1,9 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { barbers, branches, getBranch, servicesByBranch, type BranchId } from '../data/salon'
-import { createBooking, useBookings } from '../lib/bookings'
-import { duration, isoDate, longDate, money, time12, weekdayShort } from '../lib/format'
-import { daySlots, pickBarber } from '../lib/slots'
+import { branches, getBranch, servicesByBranch, type BranchId } from '../data/salon'
+import { api, ApiError } from '../lib/api'
+import { rememberBooking } from '../lib/bookings'
+import { duration, fromIsoDate, isoDate, longDate, money, time12, weekdayShort } from '../lib/format'
+import { useQuery } from '../lib/hooks'
+import { daySlots } from '../lib/slots'
 import './book.css'
 
 const STEPS = ['Sede', 'Servicios', 'Barbero', 'Fecha y hora', 'Tus datos'] as const
@@ -22,17 +24,18 @@ function loadProfile() {
 export default function Book() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const bookings = useBookings()
+  const { data: allBarbers = [], loading: loadingBarbers } = useQuery(() => api.listBarbers(), [])
 
   const presetBranch = branches.find((b) => b.id === params.get('sede'))?.id
   const presetService = params.get('servicio')
+  const presetBarber = params.get('barbero')
 
   const [step, setStep] = useState(presetBranch ? 1 : 0)
   const [branchId, setBranchId] = useState<BranchId | null>(presetBranch ?? null)
   const [serviceIds, setServiceIds] = useState<string[]>(
     presetBranch && presetService && servicesByBranch[presetBranch].some((s) => s.id === presetService) ? [presetService] : [],
   )
-  const [barberId, setBarberId] = useState<string | null>(null)
+  const [barberId, setBarberId] = useState<string | null>(presetBarber)
   const [date, setDate] = useState<string | null>(null)
   const [time, setTime] = useState<string | null>(null)
   const profile = useMemo(loadProfile, [])
@@ -40,6 +43,8 @@ export default function Book() {
   const [phone, setPhone] = useState(profile.phone ?? '')
   const [note, setNote] = useState('')
   const [touched, setTouched] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const branch = branchId ? getBranch(branchId) : null
   const services = branchId ? servicesByBranch[branchId] : []
@@ -47,24 +52,25 @@ export default function Book() {
   const totalMin = chosen.reduce((a, s) => a + s.duration, 0)
   const total = chosen.reduce((a, s) => a + (s.price ?? 0), 0)
   const hasQuote = chosen.some((s) => s.price === null)
-  const branchBarbers = barbers.filter((b) => branchId && b.branches.includes(branchId))
+  const branchBarbers = allBarbers.filter((b) => branchId && b.branches.includes(branchId))
   const candidateIds = barberId === ANY ? branchBarbers.map((b) => b.id) : barberId ? [barberId] : []
+  const barberName = barberId === ANY ? 'Sin preferencia' : allBarbers.find((b) => b.id === barberId)?.name
+
+  const { data: busy = [], loading: loadingBusy } = useQuery(
+    () => (branchId && date ? api.busy(branchId, date) : Promise.resolve([])),
+    [branchId, date],
+  )
 
   const days = useMemo(() => {
-    const out: Date[] = []
     const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    for (let i = 0; i < DAYS_AHEAD; i++) {
-      out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i))
-    }
-    return out
+    return Array.from({ length: DAYS_AHEAD }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i))
   }, [])
 
   const slots = useMemo(() => {
     if (!branch || !date || !candidateIds.length) return []
-    const [y, m, d] = date.split('-').map(Number)
-    return daySlots({ branch, date: new Date(y, m - 1, d), length: totalMin, barberIds: candidateIds, bookings })
-  }, [branch, date, totalMin, candidateIds.join(), bookings])
+    return daySlots({ branch, date: fromIsoDate(date), length: totalMin, barberIds: candidateIds, busy })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [branch, date, totalMin, candidateIds.join(), busy])
 
   const groupedSlots = useMemo(() => {
     const g: Record<string, typeof slots> = { Mañana: [], Tarde: [], Noche: [] }
@@ -78,8 +84,9 @@ export default function Book() {
   const phoneDigits = phone.replace(/\D/g, '')
   const phoneOk = /^3\d{9}$/.test(phoneDigits) || /^573\d{9}$/.test(phoneDigits)
   const nameOk = name.trim().length >= 2
+  const barberValid = barberId === ANY ? branchBarbers.length > 0 : branchBarbers.some((b) => b.id === barberId)
 
-  const canNext = [!!branchId, chosen.length > 0, !!barberId, !!date && !!time, nameOk && phoneOk][step]
+  const canNext = [!!branchId, chosen.length > 0, barberValid, !!date && !!time, nameOk && phoneOk][step]
 
   function chooseBranch(id: BranchId) {
     if (id !== branchId) {
@@ -96,36 +103,48 @@ export default function Book() {
     setServiceIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   }
 
+  function chooseBarber(id: string) {
+    setBarberId(id)
+    setTime(null)
+    setStep(3)
+  }
+
   function next() {
     if (step < STEPS.length - 1 && canNext) setStep(step + 1)
   }
 
-  function submit(e?: FormEvent) {
+  async function submit(e?: FormEvent) {
     e?.preventDefault()
     setTouched(true)
-    if (!branch || !date || !time || !barberId || !nameOk || !phoneOk) return
-    const finalBarber = barberId === ANY ? pickBarber(candidateIds, bookings, branch.id, date, time, totalMin) : barberId
-    if (!finalBarber) {
-      setTime(null)
-      setStep(3)
-      return
+    setError(null)
+    if (!branch || !date || !time || !barberId || !nameOk || !phoneOk || sending) return
+    setSending(true)
+    try {
+      const booking = await api.createBooking({
+        branchId: branch.id,
+        barberId: barberId === ANY ? null : barberId,
+        serviceIds,
+        serviceNames: chosen.map((s) => s.name),
+        date,
+        time,
+        duration: totalMin,
+        total,
+        hasQuote,
+        client: { name: name.trim(), phone: phoneDigits.slice(-10), note: note.trim() || undefined },
+      })
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), phone: phoneDigits }))
+      rememberBooking(booking.id)
+      navigate(`/turno/${booking.id}`, { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'slot_taken') {
+        setTime(null)
+        setStep(3)
+      }
+      setError(err instanceof Error ? err.message : 'No se pudo reservar. Intenta de nuevo.')
+    } finally {
+      setSending(false)
     }
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), phone: phoneDigits }))
-    const booking = createBooking({
-      branchId: branch.id,
-      barberId: finalBarber,
-      serviceIds,
-      date,
-      time,
-      duration: totalMin,
-      total,
-      hasQuote,
-      client: { name: name.trim(), phone: phoneDigits, note: note.trim() || undefined },
-    })
-    navigate(`/turno/${booking.id}`, { replace: true })
   }
-
-  const dateObj = date ? (() => { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d) })() : null
 
   return (
     <div className="book">
@@ -142,12 +161,19 @@ export default function Book() {
             ))}
           </ol>
 
+          {error && (
+            <p className="alert" role="alert">
+              {error}
+            </p>
+          )}
+
           {step === 0 && (
             <section className="pane">
               <h1 className="serif pane__title">¿En qué sede te atendemos?</h1>
               <div className="choices choices--2">
                 {branches.map((b) => (
                   <button key={b.id} type="button" className={`choice choice--branch ${b.id === branchId ? 'is-on' : ''}`} onClick={() => chooseBranch(b.id)}>
+                    <img className="choice__logo" src={b.logo} alt="" />
                     <span className="choice__eyebrow">{b.city}</span>
                     <span className="serif choice__big">{b.name}</span>
                     <span className="choice__sub">{b.address}</span>
@@ -193,21 +219,26 @@ export default function Book() {
           {step === 2 && branch && (
             <section className="pane">
               <h1 className="serif pane__title">¿Con quién?</h1>
+              {!loadingBarbers && branchBarbers.length === 0 && (
+                <p className="pane__hint">Esta sede todavía no tiene barberos con agenda en línea. Escríbenos por WhatsApp.</p>
+              )}
               <div className="choices choices--3">
-                <button type="button" className={`choice choice--barber ${barberId === ANY ? 'is-on' : ''}`} onClick={() => { setBarberId(ANY); setTime(null); setStep(3) }}>
-                  <span className="avatar avatar--any" aria-hidden>
-                    ✶
-                  </span>
-                  <span className="choice__name">Sin preferencia</span>
-                  <span className="choice__sub">El primero que esté libre</span>
-                </button>
+                {branchBarbers.length > 1 && (
+                  <button type="button" className={`choice choice--barber ${barberId === ANY ? 'is-on' : ''}`} onClick={() => chooseBarber(ANY)}>
+                    <span className="avatar avatar--any" aria-hidden>
+                      ✶
+                    </span>
+                    <span className="choice__name">Sin preferencia</span>
+                    <span className="choice__sub">El primero que esté libre</span>
+                  </button>
+                )}
                 {branchBarbers.map((b) => (
-                  <button key={b.id} type="button" className={`choice choice--barber ${barberId === b.id ? 'is-on' : ''}`} onClick={() => { setBarberId(b.id); setTime(null); setStep(3) }}>
+                  <button key={b.id} type="button" className={`choice choice--barber ${barberId === b.id ? 'is-on' : ''}`} onClick={() => chooseBarber(b.id)}>
                     <span className="avatar serif" aria-hidden>
-                      {b.name.charAt(0)}
+                      {b.photo ? <img src={b.photo} alt="" /> : b.name.charAt(0)}
                     </span>
                     <span className="choice__name">{b.name}</span>
-                    <span className="choice__sub">{b.role}</span>
+                    <span className="choice__sub">Barbero</span>
                   </button>
                 ))}
               </div>
@@ -230,7 +261,10 @@ export default function Book() {
                       aria-selected={key === date}
                       disabled={closed}
                       className={`day ${key === date ? 'is-on' : ''}`}
-                      onClick={() => { setDate(key); setTime(null) }}
+                      onClick={() => {
+                        setDate(key)
+                        setTime(null)
+                      }}
                     >
                       <span className="day__wd">{isToday ? 'hoy' : weekdayShort(d)}</span>
                       <span className="day__n serif">{d.getDate()}</span>
@@ -241,22 +275,18 @@ export default function Book() {
               </div>
 
               {!date && <p className="pane__hint">Elige un día para ver los turnos libres.</p>}
-              {date && slots.length > 0 && !slots.some((s) => s.available) && (
+              {date && loadingBusy && <p className="pane__hint">Buscando turnos libres…</p>}
+              {date && !loadingBusy && !slots.some((s) => s.available) && (
                 <p className="pane__hint">Ese día ya no quedan turnos para {duration(totalMin)}. Prueba otro día.</p>
               )}
               {date &&
+                !loadingBusy &&
                 groupedSlots.map(([label, list]) => (
                   <div key={label} className="slot-group">
                     <h2 className="svc-group__title">{label}</h2>
                     <div className="slots">
                       {list.map((s) => (
-                        <button
-                          key={s.time}
-                          type="button"
-                          disabled={!s.available}
-                          className={`slot ${s.time === time ? 'is-on' : ''}`}
-                          onClick={() => setTime(s.time)}
-                        >
+                        <button key={s.time} type="button" disabled={!s.available} className={`slot ${s.time === time ? 'is-on' : ''}`} onClick={() => setTime(s.time)}>
                           {time12(s.time)}
                         </button>
                       ))}
@@ -286,7 +316,7 @@ export default function Book() {
                 </span>
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="Ej: quiero un degradado bajo, traigo foto de referencia" />
               </label>
-              <button type="submit" className="btn btn--brick form__submit">
+              <button type="submit" className="btn btn--gold form__submit">
                 Confirmar turno
               </button>
             </form>
@@ -319,11 +349,11 @@ export default function Book() {
             </div>
             <div>
               <dt>Barbero</dt>
-              <dd>{barberId === ANY ? 'Sin preferencia' : barbers.find((b) => b.id === barberId)?.name ?? '—'}</dd>
+              <dd>{barberName ?? '—'}</dd>
             </div>
             <div>
               <dt>Cuándo</dt>
-              <dd>{dateObj ? `${longDate(dateObj)}${time ? ` · ${time12(time)}` : ''}` : '—'}</dd>
+              <dd>{date ? `${longDate(fromIsoDate(date))}${time ? ` · ${time12(time)}` : ''}` : '—'}</dd>
             </div>
           </dl>
           <div className="summary__total">
@@ -358,12 +388,12 @@ export default function Book() {
             </button>
           )}
           {step < STEPS.length - 1 ? (
-            <button type="button" className="btn btn--brick" disabled={!canNext} onClick={next}>
+            <button type="button" className="btn btn--gold" disabled={!canNext} onClick={next}>
               Continuar <span className="arrow">→</span>
             </button>
           ) : (
-            <button type="button" className="btn btn--brick" onClick={() => submit()}>
-              Confirmar
+            <button type="button" className="btn btn--gold" disabled={sending} onClick={() => submit()}>
+              {sending ? 'Reservando…' : 'Confirmar'}
             </button>
           )}
         </div>

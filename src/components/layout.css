@@ -54,8 +54,8 @@
   height: 30px;
   border-radius: 3px;
   box-shadow:
-    0 -4px 0 -1px var(--brass),
-    0 4px 0 -1px var(--brass);
+    0 -4px 0 -1px var(--gold),
+    0 4px 0 -1px var(--gold);
 }
 .wordmark__text {
   display: flex;
@@ -65,7 +65,7 @@
   line-height: 1;
 }
 .wordmark__text em {
-  color: var(--brass);
+  color: var(--gold);
 }
 
 .badge {
@@ -75,8 +75,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--brick);
-  color: var(--paper);
+  background: var(--gold);
+  color: var(--ink);
   font: 600 0.68rem/1 var(--mono);
 }
 
@@ -186,7 +186,7 @@
     left: calc(50% + 6px);
   }
   .tabbar__main.active svg {
-    stroke: var(--brass);
+    stroke: var(--gold);
   }
 
   /* en el flujo de reserva la barra de resumen ocupa ese espacio */

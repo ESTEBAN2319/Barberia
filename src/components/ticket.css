@@ -31,7 +31,7 @@
   line-height: 1.1;
 }
 .ticket__code {
-  color: var(--brick);
+  color: var(--gold-deep);
   white-space: nowrap;
   letter-spacing: 0.06em;
 }
@@ -120,9 +120,9 @@
   left: 50%;
   transform: translate(-50%, -50%) rotate(-12deg);
   padding: 0.3rem 0.9rem;
-  border: 3px solid var(--brick);
+  border: 3px solid #b3352a;
   border-radius: 4px;
-  color: var(--brick);
+  color: #b3352a;
   font: 700 1.3rem var(--mono);
   letter-spacing: 0.2em;
   text-transform: uppercase;

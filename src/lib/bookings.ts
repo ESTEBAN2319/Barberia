@@ -1,31 +1,15 @@
 import { useSyncExternalStore } from 'react'
-import type { BranchId } from '../data/salon'
+import { api, type Booking } from './api'
+import { useQuery } from './hooks'
 
-// Almacenamiento local de citas. Es la única pieza que hay que reemplazar
-// cuando conectemos un backend (Supabase / Firebase): misma interfaz,
-// otra fuente de datos.
+// El cliente no tiene cuenta: guardamos en su dispositivo los ids de sus
+// turnos y los consultamos al servidor cuando hace falta.
 
-export interface Booking {
-  id: string
-  code: string
-  branchId: BranchId
-  barberId: string
-  serviceIds: string[]
-  date: string // YYYY-MM-DD
-  time: string // HH:MM
-  duration: number
-  total: number
-  hasQuote: boolean
-  client: { name: string; phone: string; note?: string }
-  status: 'confirmada' | 'cancelada'
-  createdAt: string
-}
-
-const KEY = 'cus.bookings.v1'
+const KEY = 'cus.mine.v1'
 const listeners = new Set<() => void>()
-let cache: Booking[] | null = null
+let cache: string[] | null = null
 
-function read(): Booking[] {
+function read(): string[] {
   if (cache) return cache
   try {
     cache = JSON.parse(localStorage.getItem(KEY) ?? '[]')
@@ -35,9 +19,9 @@ function read(): Booking[] {
   return cache!
 }
 
-function write(next: Booking[]) {
-  cache = next
-  localStorage.setItem(KEY, JSON.stringify(next))
+export function rememberBooking(id: string) {
+  cache = [...read().filter((x) => x !== id), id]
+  localStorage.setItem(KEY, JSON.stringify(cache))
   listeners.forEach((l) => l())
 }
 
@@ -56,25 +40,9 @@ const subscribe = (l: () => void) => {
   }
 }
 
-export const useBookings = () => useSyncExternalStore(subscribe, read, read)
+export const useMyBookingIds = () => useSyncExternalStore(subscribe, read, read)
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const makeCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('')
-
-export function createBooking(data: Omit<Booking, 'id' | 'code' | 'status' | 'createdAt'>): Booking {
-  const booking: Booking = {
-    ...data,
-    id: crypto.randomUUID(),
-    code: makeCode(),
-    status: 'confirmada',
-    createdAt: new Date().toISOString(),
-  }
-  write([...read(), booking])
-  return booking
+export function useMyBookings() {
+  const ids = useMyBookingIds()
+  return useQuery<Booking[]>(() => api.getBookings(ids), [ids.join()])
 }
-
-export function cancelBooking(id: string) {
-  write(read().map((b) => (b.id === id ? { ...b, status: 'cancelada' } : b)))
-}
-
-export const getBooking = (id: string) => read().find((b) => b.id === id)

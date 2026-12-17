@@ -1,8 +1,15 @@
 # Chicago Utopia Studio — reservas
 
 Web app de reservas para **Chicago Barber Studio** (Duitama) y **Utopía Barber Studio** (Cerinza).
-Funciona en PC y en celular, se puede instalar como app (PWA) y está lista para empaquetarse con Capacitor
+Funciona en PC y en celular, se instala como app (PWA) y está lista para empaquetarse con Capacitor
 para App Store / Google Play.
+
+- **Clientes** (`/`): ven servicios y precios, reservan en 5 pasos, reciben comprobante, lo envían por WhatsApp,
+  lo agregan al calendario y lo pueden cancelar desde “Mis turnos”.
+- **Panel del equipo** (`/admin`): cada barbero entra con su correo y contraseña y ve **solo su agenda y sus
+  clientes**; marca atendido / no vino / cancelado, llama y escribe por WhatsApp con mensajes listos.
+- **Jefe**: ve todo (las dos sedes, todos los barberos, caja del día) y en **Equipo** añade, desactiva o
+  elimina barberos y decide en qué sede atiende cada uno.
 
 ## Desarrollo
 
@@ -12,24 +19,49 @@ npm run dev        # http://localhost:5173 (y en tu red local, para probar en el
 npm run build      # genera /dist listo para publicar
 npm run preview    # sirve /dist localmente
 npm run icons      # regenera íconos a partir de public/icon.svg
+node scripts/optimize-images.mjs <carpeta>   # convierte fotos a WebP en public/img
 ```
+
+### Modo demo vs. modo real
+
+Sin configuración la app corre en **modo demo**: todo se guarda en el navegador y trae cuentas de prueba
+(`jefe@demo.co / jefe1234`, `owen@demo.co / barbero123`). Sirve para mostrarla, **no para clientes reales**.
+
+## Conectar Supabase (modo real)
+
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com) (región São Paulo, la más cercana).
+2. **SQL Editor → New query**: pega todo [`supabase/schema.sql`](supabase/schema.sql) y dale **Run**.
+3. **Authentication → Providers → Email**: desactiva **Confirm email**.
+4. **Authentication → Users → Add user**: crea la cuenta del jefe (marca *Auto Confirm User*) y luego en el
+   SQL Editor ejecuta (cambiando nombre y correo):
+   ```sql
+   insert into public.staff (id, name, email, role)
+   select id, 'Nombre del jefe', email, 'owner' from auth.users where email = 'correo-del-jefe@ejemplo.com';
+   ```
+5. Copia `.env.example` como `.env.local` y pon la URL y la *anon key* de **Project Settings → API**.
+6. `npm run dev`, entra a `/admin` con la cuenta del jefe y crea a los barberos desde **Equipo**.
+
+Seguridad: las reglas RLS de la base de datos hacen que un barbero solo pueda leer y cambiar **sus** turnos,
+y solo el jefe puede tocar el equipo. Los clientes no tienen cuenta: reservan por funciones del servidor que
+no exponen datos de otros clientes y que impiden que dos personas tomen la misma hora.
 
 ## Estructura
 
 | Ruta | Qué es |
 | --- | --- |
-| `src/data/salon.ts` | Sedes, horarios, servicios, precios y barberos. **Aquí se editan los precios.** |
-| `src/lib/bookings.ts` | Guardado de citas. Hoy en el dispositivo (localStorage); es lo único a cambiar al conectar un backend. |
-| `src/lib/slots.ts` | Cálculo de turnos libres según horario, duración y citas existentes. |
-| `src/lib/share.ts` | Mensaje de WhatsApp y archivo de calendario (.ics). |
-| `src/pages/` | Inicio, flujo de reserva, confirmación y Mis turnos. |
+| `src/data/salon.ts` | Sedes, horarios, servicios y precios. **Aquí se editan los precios.** |
+| `src/lib/api/` | Datos: `local.ts` (demo), `supabase.ts` (real), misma interfaz en `types.ts`. |
+| `src/pages/` | Sitio público: inicio, reserva, confirmación, mis turnos. |
+| `src/admin/` | Panel: ingreso, agenda, clientes, equipo, cuenta. |
+| `supabase/schema.sql` | Tablas, permisos y funciones de la base de datos. |
+| `public/img/` | Fotos optimizadas (Unsplash, licencia libre) y logos de las sedes. |
 
 ## Publicar
 
-Cualquier hosting estático sirve (Vercel, Netlify, Cloudflare Pages). Ya incluye `vercel.json` y `public/_redirects`
-para que las rutas funcionen al recargar.
+Cualquier hosting estático sirve (Vercel, Netlify, Cloudflare Pages). Ya incluye `vercel.json` y
+`public/_redirects`. En el hosting agrega las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 
-## Llevarla a App Store / Play Store (más adelante)
+## Llevarla a App Store / Play Store
 
 ```bash
 npm i @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
@@ -41,8 +73,8 @@ npx cap open ios       # Xcode (requiere Mac)
 
 ## Pendiente
 
-- [ ] Backend real (Supabase) para que el barbero vea todas las citas y no se crucen entre clientes
-- [ ] Panel del barbero (agenda del día, bloquear horas, marcar asistencia)
-- [ ] Nombres y fotos reales de los barberos, logo, fotos del local, Instagram
-- [ ] Recordatorios automáticos por WhatsApp
+- [ ] Fotos reales del local, de los barberos y de sus trabajos (hoy son fotos libres de Unsplash)
+- [ ] Que el barbero pueda agendar turnos a mano (clientes que llaman o llegan sin cita) y bloquear horas
+- [ ] Recordatorios automáticos por WhatsApp (requiere WhatsApp Business API)
+- [ ] Enlace de Instagram
 - [ ] Duración real del Combo Oro en Duitama (en AgendaPro no aparece; se puso 1 h 30 min)

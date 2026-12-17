@@ -1,12 +1,17 @@
-import type { Booking } from '../lib/bookings'
+import { getBranch, servicesByBranch } from '../data/salon'
+import type { Booking } from '../lib/api'
 import { duration, fromIsoDate, longDate, money, time12 } from '../lib/format'
-import { bookingSummary } from '../lib/share'
 import './ticket.css'
 
-export default function Ticket({ booking, compact = false }: { booking: Booking; compact?: boolean }) {
-  const { branch, services, barber } = bookingSummary(booking)
+export default function Ticket({ booking, barberName, compact = false }: { booking: Booking; barberName?: string; compact?: boolean }) {
+  const branch = getBranch(booking.branchId)
+  const catalog = servicesByBranch[booking.branchId]
+  const lines = booking.serviceIds.map((id, i) => ({
+    id,
+    name: booking.serviceNames[i] ?? id,
+    price: catalog.find((s) => s.id === id)?.price ?? null,
+  }))
   const cancelled = booking.status === 'cancelada'
-  const date = fromIsoDate(booking.date)
 
   return (
     <article className={`ticket ${compact ? 'ticket--compact' : ''} ${cancelled ? 'ticket--void' : ''}`}>
@@ -17,13 +22,13 @@ export default function Ticket({ booking, compact = false }: { booking: Booking;
 
       <div className="ticket__when">
         <span className="serif ticket__time">{time12(booking.time)}</span>
-        <span className="ticket__date">{longDate(date)}</span>
+        <span className="ticket__date">{longDate(fromIsoDate(booking.date))}</span>
       </div>
 
       <div className="ticket__perf" aria-hidden />
 
       <ul className="ticket__lines">
-        {services.map((s) => (
+        {lines.map((s) => (
           <li key={s.id}>
             <span>{s.name}</span>
             <span>{money(s.price)}</span>
@@ -42,7 +47,7 @@ export default function Ticket({ booking, compact = false }: { booking: Booking;
         <dl className="ticket__meta">
           <div>
             <dt>Barbero</dt>
-            <dd>{barber?.name ?? '—'}</dd>
+            <dd>{barberName ?? '—'}</dd>
           </div>
           <div>
             <dt>Dirección</dt>

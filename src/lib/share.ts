@@ -1,33 +1,61 @@
-import { barbers, getBranch, servicesByBranch } from '../data/salon'
-import type { Booking } from './bookings'
-import { longDate, money, time12, fromIsoDate } from './format'
+import { getBranch } from '../data/salon'
+import type { Booking } from './api'
+import { fromIsoDate, longDate, money, time12 } from './format'
 
-export function bookingSummary(b: Booking) {
-  const branch = getBranch(b.branchId)
-  const services = servicesByBranch[b.branchId].filter((s) => b.serviceIds.includes(s.id))
-  const barber = barbers.find((x) => x.id === b.barberId)
-  return { branch, services, barber }
+const wa = (phone: string, text: string) => {
+  const digits = phone.replace(/\D/g, '')
+  const intl = digits.length === 10 ? `57${digits}` : digits
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`
 }
 
-export function whatsappLink(b: Booking) {
-  const { branch, services, barber } = bookingSummary(b)
+/** Cliente → barbería: comprobante de la reserva. */
+export function whatsappToShop(b: Booking, barberName?: string) {
+  const branch = getBranch(b.branchId)
   const lines = [
     `Hola, acabo de reservar en ${branch.name}.`,
-    ``,
+    '',
     `Reserva ${b.code}`,
-    `${services.map((s) => s.name).join(' + ')}`,
+    b.serviceNames.join(' + '),
     `${longDate(fromIsoDate(b.date))}, ${time12(b.time)}`,
-    barber ? `Con ${barber.name}` : '',
+    barberName ? `Con ${barberName}` : null,
     `Total: ${money(b.total)}${b.hasQuote ? ' + servicios a cotizar' : ''}`,
-    ``,
+    '',
     `A nombre de ${b.client.name} · ${b.client.phone}`,
-    b.client.note ? `Nota: ${b.client.note}` : '',
-  ].filter((l, i, arr) => l !== '' || arr[i - 1] !== '')
-  return `https://wa.me/${branch.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`
+    b.client.note ? `Nota: ${b.client.note}` : null,
+  ].filter((l) => l !== null)
+  return wa(branch.whatsapp, lines.join('\n'))
 }
 
+/** Barbero → cliente: mensajes listos para enviar. */
+export type MessageKind = 'confirmar' | 'recordar' | 'reprogramar' | 'gracias' | 'libre'
+
+export const MESSAGE_LABELS: Record<MessageKind, string> = {
+  confirmar: 'Confirmar turno',
+  recordar: 'Recordatorio',
+  reprogramar: 'Proponer otra hora',
+  gracias: 'Gracias por venir',
+  libre: 'Mensaje libre',
+}
+
+export function whatsappToClient(kind: MessageKind, b: Booking, barberName?: string) {
+  const branch = getBranch(b.branchId)
+  const first = b.client.name.split(' ')[0]
+  const when = `${longDate(fromIsoDate(b.date))} a las ${time12(b.time)}`
+  const sign = barberName ? `\n— ${barberName}, ${branch.name}` : `\n— ${branch.name}`
+  const text: Record<MessageKind, string> = {
+    confirmar: `Hola ${first}, te confirmo tu turno el ${when} en ${branch.address}, ${branch.city}. ¡Te espero!${sign}`,
+    recordar: `Hola ${first}, te recuerdo tu turno del ${when}; si no puedes llegar, avísame por aquí.${sign}`,
+    reprogramar: `Hola ${first}, tuve un imprevisto con tu turno del ${when}: ¿te sirve moverlo a otra hora? Dime qué horario te queda bien.${sign}`,
+    gracias: `Gracias por venir, ${first}. Cuando quieras repetir, aparta tu turno en la app. ¡Nos vemos!${sign}`,
+    libre: `Hola ${first}, `,
+  }
+  return wa(b.client.phone, text[kind])
+}
+
+export const callLink = (phone: string) => `tel:+57${phone.replace(/\D/g, '').slice(-10)}`
+
 export function downloadIcs(b: Booking) {
-  const { branch, services } = bookingSummary(b)
+  const branch = getBranch(b.branchId)
   const [y, m, d] = b.date.split('-').map(Number)
   const [hh, mm] = b.time.split(':').map(Number)
   const start = new Date(y, m - 1, d, hh, mm)
@@ -42,7 +70,7 @@ export function downloadIcs(b: Booking) {
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(start)}`,
     `DTEND:${stamp(end)}`,
-    `SUMMARY:${services.map((s) => s.name).join(' + ')} — ${branch.name}`,
+    `SUMMARY:${b.serviceNames.join(' + ')} — ${branch.name}`,
     `LOCATION:${branch.address}\\, ${branch.city}`,
     `DESCRIPTION:Reserva ${b.code}`,
     'BEGIN:VALARM',

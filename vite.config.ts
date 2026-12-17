@@ -16,8 +16,8 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#14110f',
-        theme_color: '#14110f',
+        background_color: '#0b0b0b',
+        theme_color: '#0b0b0b',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -28,6 +28,14 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // las fotos se guardan en caché a medida que se ven (no todas de golpe)
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/img/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'fotos', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 60 } },
+          },
+        ],
       },
     }),
   ],

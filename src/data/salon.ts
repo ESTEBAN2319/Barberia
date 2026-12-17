@@ -1,6 +1,6 @@
-// Datos del negocio. Tomados de la agenda actual (AgendaPro) en dic-2026.
-// Cuando exista un backend, esto vendrá de la base de datos y este archivo
-// quedará solo como respaldo.
+// Datos fijos del negocio (sedes, horarios, servicios y precios), tomados
+// de la agenda de AgendaPro en dic-2026. Los barberos NO están aquí:
+// los administra el jefe desde el panel (/admin/equipo).
 
 export type BranchId = 'chicago' | 'utopia'
 
@@ -19,6 +19,8 @@ export interface Branch {
   mapsQuery: string
   hours: Hours
   blurb: string
+  /** Imagen de marca de la sede */
+  logo: string
 }
 
 export interface Service {
@@ -30,13 +32,6 @@ export interface Service {
   price: number | null
   description?: string
   category: string
-}
-
-export interface Barber {
-  id: string
-  name: string
-  role: string
-  branches: BranchId[]
 }
 
 const WHATSAPP = '573059014653'
@@ -60,6 +55,7 @@ export const branches: Branch[] = [
       6: ['09:00', '19:00'],
     },
     blurb: 'Cortes, barba y rituales en pleno centro de Duitama.',
+    logo: '/img/sede-chicago-800.webp',
   },
   {
     id: 'utopia',
@@ -79,14 +75,8 @@ export const branches: Branch[] = [
       6: ['10:00', '20:00'],
     },
     blurb: 'Barbería, color, uñas, servicios para dama y tatuaje.',
+    logo: '/img/sede-utopia-800.webp',
   },
-]
-
-// PENDIENTE: confirmar nombres, fotos y en qué sede trabaja cada uno.
-export const barbers: Barber[] = [
-  { id: 'a', name: 'A.', role: 'Barbero', branches: ['chicago'] },
-  { id: 's', name: 'S.', role: 'Barbero', branches: ['chicago'] },
-  { id: 'owen', name: 'Owen', role: 'Barbero', branches: ['utopia'] },
 ]
 
 const chicagoServices: Service[] = [

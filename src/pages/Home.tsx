@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { branches, servicesByBranch, type BranchId, type Service } from '../data/salon'
+import Img from '../components/Img'
+import { branches, getBranch, servicesByBranch, type BranchId, type Service } from '../data/salon'
+import { api } from '../lib/api'
 import { duration, money } from '../lib/format'
+import { useQuery } from '../lib/hooks'
 import { hoursRows, openStatus } from '../lib/hours'
 import './home.css'
 
@@ -14,22 +17,23 @@ function groupByCategory(list: Service[]) {
 function Hero() {
   return (
     <section className="hero">
+      <div className="hero__media" aria-hidden>
+        <Img name="hero" alt="" priority sizes="(max-width: 860px) 100vw, 60vw" />
+      </div>
       <div className="wrap hero__grid">
         <div className="hero__copy">
-          <p className="eyebrow">Duitama · Cerinza — desde Boyacá</p>
+          <p className="eyebrow">Duitama · Cerinza — Boyacá</p>
           <h1 className="hero__title serif">
-            Tu cara ya tiene
+            Tu cara ya tiene un corte.
             <br />
-            un corte. <em>Nosotros</em>
-            <br />
-            lo encontramos.
+            <em>Nosotros lo encontramos.</em>
           </h1>
           <p className="hero__lead">
-            Barbería con visagismo personalizado: leemos tus facciones antes de tocar la máquina. Reserva tu turno en
-            menos de un minuto, sin llamadas ni esperas.
+            Barbería con visagismo personalizado: leemos tus facciones antes de tocar la máquina. Aparta tu turno en menos de
+            un minuto, sin llamadas ni esperas.
           </p>
           <div className="hero__actions">
-            <Link to="/reservar" className="btn btn--brick">
+            <Link to="/reservar" className="btn btn--gold">
               Reservar turno <span className="arrow">→</span>
             </Link>
             <a href="#servicios" className="btn btn--ghost">
@@ -73,6 +77,37 @@ function Hero() {
         </aside>
       </div>
       <div className="hero__pole pole" aria-hidden />
+    </section>
+  )
+}
+
+const GALLERY = [
+  { name: 'fade', label: 'Fade', note: 'Degradados limpios' },
+  { name: 'barba', label: 'Barba ritual', note: 'Vapor, navaja y aceites' },
+  { name: 'estilo', label: 'Clásicos', note: 'Tijera y peine' },
+  { name: 'nuca', label: 'Detalle', note: 'Contornos a mano' },
+  { name: 'oficio', label: 'Oficio', note: 'Técnica de verdad' },
+  { name: 'sillon', label: 'Tu silla', note: 'Sin afán' },
+]
+
+function Gallery() {
+  return (
+    <section className="gallery" aria-label="Nuestro trabajo">
+      <div className="wrap gallery__head">
+        <p className="eyebrow">El oficio</p>
+        <p className="gallery__hint">Desliza →</p>
+      </div>
+      <div className="gallery__track">
+        {GALLERY.map((g, i) => (
+          <figure key={g.name} className={`shot shot--${i % 3}`}>
+            <Img name={g.name} alt={g.label} sizes="(max-width: 760px) 70vw, 26vw" />
+            <figcaption>
+              <span className="serif">{g.label}</span>
+              <small>{g.note}</small>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
     </section>
   )
 }
@@ -147,25 +182,53 @@ function Method() {
   return (
     <section className="method">
       <div className="wrap method__grid">
+        <div className="method__media">
+          <Img name="perfil" alt="Corte terminado con barba perfilada" sizes="(max-width: 860px) 100vw, 40vw" />
+        </div>
         <div>
           <p className="eyebrow">Visagismo</p>
           <h2 className="serif section-title">
-            No es el corte de moda.
-            <br />
-            <em>Es el tuyo.</em>
+            No es el corte de moda. <em>Es el tuyo.</em>
           </h2>
+          <ol className="method__steps">
+            {steps.map(([t, d], i) => (
+              <li key={t}>
+                <span className="method__n">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <h3 className="serif">{t}</h3>
+                  <p>{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol className="method__steps">
-          {steps.map(([t, d], i) => (
-            <li key={t}>
-              <span className="method__n">{String(i + 1).padStart(2, '0')}</span>
-              <div>
-                <h3 className="serif">{t}</h3>
-                <p>{d}</p>
+      </div>
+    </section>
+  )
+}
+
+function Team() {
+  const { data: barbers } = useQuery(() => api.listBarbers(), [])
+  if (!barbers?.length) return null
+  return (
+    <section className="team">
+      <div className="wrap">
+        <p className="eyebrow">El equipo</p>
+        <h2 className="serif section-title">Manos que saben</h2>
+        <div className="team__grid">
+          {barbers.map((b) => (
+            <Link key={b.id} to={`/reservar?sede=${b.branches[0]}&barbero=${b.id}`} className="member">
+              <div className="member__photo">
+                {b.photo ? <img src={b.photo} alt={b.name} loading="lazy" /> : <span className="serif">{b.name.charAt(0)}</span>}
               </div>
-            </li>
+              <div className="member__info">
+                <span className="serif member__name">{b.name}</span>
+                <small>{b.branches.map((id) => getBranch(id).short).join(' · ')}</small>
+              </div>
+              <span className="member__cta">Reservar →</span>
+            </Link>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   )
@@ -183,33 +246,36 @@ function Branches() {
             const st = openStatus(b)
             return (
               <article key={b.id} className="branch">
-                <div className="branch__top">
-                  <span className="branch__city">{b.city}</span>
-                  <span className={`chip ${st.open ? 'chip--on' : ''}`}>{st.open ? 'Abierto' : 'Cerrado'}</span>
+                <div className="branch__logo">
+                  <img src={b.logo} alt={b.name} loading="lazy" />
+                  <span className={`chip ${st.open ? 'chip--on' : ''}`}>{st.open ? 'Abierto ahora' : 'Cerrado'}</span>
                 </div>
-                <h3 className="serif branch__name">{b.name}</h3>
-                <p className="branch__blurb">{b.blurb}</p>
-                <p className="branch__addr">{b.address}</p>
-                <dl className="branch__hours">
-                  {hoursRows(b).map((r) => (
-                    <div key={r.label} className={r.days.includes(today) ? 'is-today' : ''}>
-                      <dt>{r.label}</dt>
-                      <dd>{r.range}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="branch__actions">
-                  <Link to={`/reservar?sede=${b.id}`} className="btn btn--ink">
-                    Reservar aquí
-                  </Link>
-                  <a
-                    className="btn btn--ghost"
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.mapsQuery)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Cómo llegar
-                  </a>
+                <div className="branch__body">
+                  <span className="branch__city">{b.city}</span>
+                  <h3 className="serif branch__name">{b.name}</h3>
+                  <p className="branch__blurb">{b.blurb}</p>
+                  <p className="branch__addr">{b.address}</p>
+                  <dl className="branch__hours">
+                    {hoursRows(b).map((r) => (
+                      <div key={r.label} className={r.days.includes(today) ? 'is-today' : ''}>
+                        <dt>{r.label}</dt>
+                        <dd>{r.range}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="branch__actions">
+                    <Link to={`/reservar?sede=${b.id}`} className="btn btn--ink">
+                      Reservar aquí
+                    </Link>
+                    <a
+                      className="btn btn--ghost"
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.mapsQuery)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Cómo llegar
+                    </a>
+                  </div>
                 </div>
               </article>
             )
@@ -223,11 +289,12 @@ function Branches() {
 function Closing() {
   return (
     <section className="closing">
+      <Img name="oficio" alt="" className="closing__bg" sizes="100vw" />
       <div className="wrap closing__inner">
         <h2 className="serif">
           ¿Hoy o mañana? <em>Tú eliges la hora.</em>
         </h2>
-        <Link to="/reservar" className="btn btn--brick">
+        <Link to="/reservar" className="btn btn--gold">
           Reservar turno <span className="arrow">→</span>
         </Link>
       </div>
@@ -239,8 +306,10 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <Gallery />
       <Menu />
       <Method />
+      <Team />
       <Branches />
       <Closing />
     </>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { branches } from '../data/salon'
-import { useBookings } from '../lib/bookings'
+import { useMyBookings } from '../lib/bookings'
 import { isoDate } from '../lib/format'
 import './layout.css'
 
@@ -18,7 +18,7 @@ function Wordmark() {
 }
 
 function useUpcomingCount() {
-  const bookings = useBookings()
+  const { data: bookings = [] } = useMyBookings()
   const today = isoDate(new Date())
   return bookings.filter((b) => b.status === 'confirmada' && b.date >= today).length
 }
@@ -49,7 +49,7 @@ export default function Layout() {
             </NavLink>
           </nav>
           {!inBooking && (
-            <Link to="/reservar" className="btn btn--brick btn--sm topbar__cta">
+            <Link to="/reservar" className="btn btn--gold btn--sm topbar__cta">
               Reservar
             </Link>
           )}
@@ -81,6 +81,7 @@ export default function Layout() {
               </a>
               {/* PENDIENTE: enlace de Instagram del negocio */}
               <Link to="/mis-turnos">Mis turnos</Link>
+              <Link to="/admin">Acceso equipo</Link>
             </div>
           </div>
           <div className="wrap footer__legal">© {new Date().getFullYear()} Chicago Utopia Studio</div>

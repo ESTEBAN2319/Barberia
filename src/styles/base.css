@@ -1,26 +1,31 @@
 :root {
-  --ink: #14110f;
-  --ink-2: #1c1815;
-  --ink-3: #28221e;
-  --paper: #efe7da;
-  --paper-2: #e5dac7;
-  --paper-3: #d8cbb4;
-  --brick: #b23a26;
-  --brick-deep: #8f2c1b;
-  --brass: #c9a15b;
+  /* Marca: negro + oro (como los logos de las sedes) */
+  --ink: #0b0b0b;
+  --ink-2: #131312;
+  --ink-3: #232220;
+  --paper: #f3efe7;
+  --paper-2: #e9e3d7;
+  --paper-3: #dcd4c4;
+  --gold: #cfa954;
+  --gold-light: #ead08f;
+  --gold-deep: #8a6a24;
+  --gold-grad: linear-gradient(135deg, #f0d896 0%, #cfa954 45%, #a7802f 100%);
+  --pole-red: #b3352a;
   --navy: #1f3a5f;
-  --smoke: #8a8177;
-  --smoke-light: #b3a999;
+  --danger: #e0806f;
+  --ok: #7cc48a;
+  --smoke: #8d8980;
+  --smoke-light: #c4bfb5;
 
-  --line-dark: rgba(239, 231, 218, 0.12);
-  --line-light: rgba(20, 17, 15, 0.14);
+  --line-dark: rgba(243, 239, 231, 0.1);
+  --line-light: rgba(11, 11, 11, 0.12);
 
   --display: 'Instrument Serif', 'Times New Roman', serif;
   --sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
 
-  --radius: 6px;
-  --wrap: 1180px;
+  --radius: 8px;
+  --wrap: 1200px;
   --gutter: clamp(20px, 5vw, 48px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabbar-h: 0px;
@@ -72,13 +77,13 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: var(--brick);
-  color: var(--paper);
+  background: var(--gold);
+  color: var(--ink);
 }
 
 .wrap {
@@ -93,7 +98,7 @@ textarea {
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brass);
+  color: var(--gold);
 }
 
 .serif {
@@ -139,12 +144,14 @@ textarea {
 .btn:active {
   transform: translateY(1px) scale(0.99);
 }
-.btn--brick {
-  --bg: var(--brick);
-  --fg: var(--paper);
+.btn--gold {
+  --bg: var(--gold);
+  --fg: var(--ink);
+  background: var(--gold-grad);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 24px -10px rgba(207, 169, 84, 0.6);
 }
-.btn--brick:hover {
-  --bg: var(--brick-deep);
+.btn--gold:hover {
+  filter: brightness(1.06);
 }
 .btn--ghost {
   --bg: transparent;
@@ -179,7 +186,7 @@ textarea {
   background: repeating-linear-gradient(
     -55deg,
     var(--paper) 0 14px,
-    var(--brick) 14px 28px,
+    var(--pole-red) 14px 28px,
     var(--paper) 28px 34px,
     var(--navy) 34px 40px
   );
@@ -209,5 +216,5 @@ textarea {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.06 0 0 0 0 0.05 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .paper .eyebrow {
-  color: var(--brick);
+  color: var(--gold-deep);
 }
