@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { branches } from '../data/salon'
+import { LockIcon } from './icons'
 import { useMyBookings } from '../lib/bookings'
 import { isoDate } from '../lib/format'
 import './layout.css'
@@ -48,6 +49,10 @@ export default function Layout() {
               Mis turnos{upcoming > 0 && <span className="badge">{upcoming}</span>}
             </NavLink>
           </nav>
+          <Link to="/admin" className="topbar__staff" title="Acceso solo para el equipo" aria-label="Acceso del equipo">
+            <LockIcon />
+            <span>Barberos</span>
+          </Link>
           {!inBooking && (
             <Link to="/reservar" className="btn btn--gold btn--sm topbar__cta">
               Reservar

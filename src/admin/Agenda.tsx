@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CheckIcon, ChevronLeft, ChevronRight, PhoneIcon, WhatsAppIcon, XIcon } from '../components/icons'
 import { branches, getBranch, type BranchId } from '../data/salon'
 import { api, type Booking, type BookingStatus } from '../lib/api'
@@ -7,6 +7,9 @@ import { useAuth } from '../lib/auth'
 import { duration, fromIsoDate, isoDate, longDate, money, time12, weekdayShort } from '../lib/format'
 import { useQuery } from '../lib/hooks'
 import { callLink, MESSAGE_LABELS, whatsappToClient, type MessageKind } from '../lib/share'
+import Timeline, { type TimelineColumn } from './Timeline'
+
+const VIEW_KEY = 'cus.agenda.view'
 
 const STATUS_LABEL: Record<BookingStatus, string> = {
   confirmada: 'Por atender',
@@ -37,6 +40,15 @@ export default function Agenda() {
   const [branchFilter, setBranchFilter] = useState<BranchId | 'all'>('all')
   const [barberFilter, setBarberFilter] = useState<string>('all')
   const [showCancelled, setShowCancelled] = useState(false)
+  const [view, setView] = useState<'franja' | 'lista'>(() => (localStorage.getItem(VIEW_KEY) === 'lista' ? 'lista' : 'franja'))
+  const [selected, setSelected] = useState<string | null>(null)
+  useEffect(() => localStorage.setItem(VIEW_KEY, view), [view])
+  useEffect(() => {
+    if (!selected) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSelected(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selected])
 
   const weekStart = startOfWeek(date)
   const weekEnd = addDays(weekStart, 6)
@@ -67,6 +79,50 @@ export default function Agenda() {
   const nextId = date === today ? pending.find((b) => toMin(b.time) + b.duration > nowMin)?.id : undefined
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+
+  // Columnas de la franja: el jefe ve a cada barbero; el barbero se ve a sí mismo
+  const columns: TimelineColumn[] = useMemo(() => {
+    if (!staff) return []
+    if (!isOwner) return [{ id: staff.id, name: staff.name, photo: staff.photo }]
+    const cols: TimelineColumn[] = team
+      .filter(
+        (t) =>
+          t.active &&
+          t.branches.length > 0 &&
+          (branchFilter === 'all' || t.branches.includes(branchFilter)) &&
+          (barberFilter === 'all' || t.id === barberFilter),
+      )
+      .map((t) => ({ id: t.id, name: t.name, photo: t.photo }))
+    for (const b of day) {
+      const id = b.barberId ?? 'none'
+      if (!cols.some((c) => c.id === id)) cols.push({ id, name: b.barberId ? nameOf(b.barberId) : 'Sin asignar' })
+    }
+    return cols
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staff, isOwner, team, branchFilter, barberFilter, day])
+
+  // Rango de horas: apertura y cierre de las sedes que se están viendo ese día
+  const [open, close] = useMemo(() => {
+    const ids = branchFilter !== 'all' ? [branchFilter] : isOwner ? branches.map((b) => b.id) : staff?.branches ?? []
+    const dow = fromIsoDate(date).getDay()
+    let o = Infinity
+    let c = -Infinity
+    for (const id of ids) {
+      const h = getBranch(id).hours[dow]
+      if (h) {
+        o = Math.min(o, toMin(h[0]))
+        c = Math.max(c, toMin(h[1]))
+      }
+    }
+    for (const b of day) {
+      o = Math.min(o, toMin(b.time))
+      c = Math.max(c, toMin(b.time) + b.duration)
+    }
+    if (!isFinite(o)) [o, c] = [9 * 60, 19 * 60]
+    return [Math.floor(o / 60) * 60, Math.ceil(c / 60) * 60]
+  }, [branchFilter, isOwner, staff, date, day])
+
+  const selectedBooking = day.find((b) => b.id === selected)
 
   return (
     <div className="adm-page">
@@ -147,8 +203,37 @@ export default function Agenda() {
         </div>
       </div>
 
+      <div className="adm-viewbar">
+        <div className="seg" role="tablist" aria-label="Vista">
+          <button type="button" role="tab" aria-selected={view === 'franja'} className={view === 'franja' ? 'is-on' : ''} onClick={() => setView('franja')}>
+            Franja horaria
+          </button>
+          <button type="button" role="tab" aria-selected={view === 'lista'} className={view === 'lista' ? 'is-on' : ''} onClick={() => setView('lista')}>
+            Lista
+          </button>
+        </div>
+        {view === 'franja' && <p className="adm-viewbar__hint">Toca un turno para ver los detalles y escribirle al cliente.</p>}
+      </div>
+
       {loading && !week.length ? (
         <p className="adm-empty">Cargando agenda…</p>
+      ) : view === 'franja' ? (
+        columns.length === 0 ? (
+          <div className="adm-empty">
+            <p className="serif">Sin barberos.</p>
+            <p>Agrega barberos en Equipo y asígnales una sede.</p>
+          </div>
+        ) : (
+          <Timeline
+            bookings={day}
+            columns={columns}
+            open={open}
+            close={close}
+            nowMin={date === today ? nowMin : null}
+            showBranch={isOwner && branchFilter === 'all'}
+            onSelect={setSelected}
+          />
+        )
       ) : day.length === 0 ? (
         <div className="adm-empty">
           <p className="serif">Día libre.</p>
@@ -160,6 +245,24 @@ export default function Agenda() {
             <Appointment key={b.id} b={b} isNext={b.id === nextId} barberName={nameOf(b.barberId)} showBarber={isOwner} />
           ))}
         </ol>
+      )}
+
+      {selectedBooking && (
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Detalle del turno" onClick={() => setSelected(null)}>
+          <div className="sheet__panel" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="adm-icon-btn sheet__close" onClick={() => setSelected(null)} aria-label="Cerrar">
+              <XIcon />
+            </button>
+            <ol className="appts">
+              <Appointment
+                b={selectedBooking}
+                isNext={selectedBooking.id === nextId}
+                barberName={nameOf(selectedBooking.barberId)}
+                showBarber={isOwner}
+              />
+            </ol>
+          </div>
+        </div>
       )}
 
       {cancelledCount > 0 && (

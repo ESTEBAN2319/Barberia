@@ -80,6 +80,31 @@
   font: 600 0.68rem/1 var(--mono);
 }
 
+/* Acceso del equipo */
+.topbar__staff {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 38px;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(207, 169, 84, 0.35);
+  border-radius: 999px;
+  color: var(--gold-light);
+  font-size: 0.82rem;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.topbar__staff:hover {
+  background: rgba(207, 169, 84, 0.1);
+  border-color: var(--gold);
+}
+.topbar__staff svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* ---------- Pie ---------- */
 .footer {
   border-top: 1px solid var(--line-dark);
@@ -132,6 +157,9 @@
   .topbar__nav,
   .topbar__cta {
     display: none;
+  }
+  .topbar__staff {
+    margin-left: auto;
   }
   .topbar__inner {
     height: 56px;
