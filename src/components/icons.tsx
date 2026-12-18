@@ -96,3 +96,9 @@ export const MoneyIcon = () => (
     <path d="M6.5 9.5v5M17.5 9.5v5" />
   </svg>
 )
+
+export const StarIcon = () => (
+  <svg {...base}>
+    <path d="M12 3.2l2.6 5.5 6 .7-4.45 4.1 1.2 5.95L12 16.5l-5.35 2.95 1.2-5.95L3.4 9.4l6-.7z" />
+  </svg>
+)

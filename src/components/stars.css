@@ -1,0 +1,46 @@
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--gold);
+  line-height: 0;
+}
+.stars-input {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.stars-input__row {
+  display: flex;
+  gap: 4px;
+}
+.stars-input button {
+  padding: 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+  border-radius: 8px;
+  transition: transform 0.15s ease;
+}
+.stars-input button:hover {
+  transform: scale(1.12);
+}
+.stars-input button:focus-visible {
+  outline: 2px solid var(--gold);
+}
+.stars-input path {
+  fill: transparent;
+  stroke: rgba(207, 169, 84, 0.55);
+  transition: fill 0.15s ease;
+}
+.stars-input button.is-on path {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+.stars-input__word {
+  min-height: 1.2em;
+  font: 0.8rem var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--gold-light);
+}

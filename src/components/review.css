@@ -1,0 +1,70 @@
+.review-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.6rem 1.4rem;
+  border: 1px solid rgba(207, 169, 84, 0.3);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(207, 169, 84, 0.1), transparent 60%),
+    var(--ink-2);
+  text-align: center;
+  scroll-margin-top: 90px;
+}
+.review-form .eyebrow {
+  margin: 0;
+}
+.review-form__title {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.review-form__field {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--smoke-light);
+}
+.review-form__field small {
+  color: var(--smoke);
+}
+.review-form textarea {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line-dark);
+  border-radius: 10px;
+  background: rgba(243, 239, 231, 0.03);
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+.review-form textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+.review-form__count {
+  align-self: flex-end;
+  font-family: var(--mono);
+}
+.review-form__error {
+  margin: 0;
+  color: #f1a493;
+  font-size: 0.88rem;
+}
+.review-form .btn {
+  width: 100%;
+  justify-content: center;
+}
+.review-form__hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--smoke);
+}
+.review-form--done {
+  gap: 0.5rem;
+}

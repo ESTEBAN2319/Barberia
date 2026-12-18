@@ -1658,3 +1658,59 @@
     height: 200px;
   }
 }
+
+/* ---------- Reseñas ---------- */
+.rlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+.rlist__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.rlist__item .stars {
+  color: var(--gold);
+}
+.rlist__item.is-hidden {
+  opacity: 0.55;
+}
+.rlist__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rlist__date {
+  font-size: 0.72rem;
+  color: var(--smoke);
+}
+.rlist__text {
+  margin: 0;
+  flex: 1;
+  font-family: var(--display);
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.rlist__text--bare {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--smoke);
+}
+.rlist__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line-dark);
+  font-size: 0.8rem;
+  color: var(--smoke-light);
+}
+.adm-tabs a {
+  font-size: 0.62rem;
+}

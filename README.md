@@ -47,6 +47,10 @@ Sin configuración la app corre en **modo demo**: todo se guarda en el navegador
    Nunca uses la clave **secret** (`sb_secret_…`) en la página.
 6. `npm run dev`, entra a `/admin` con la cuenta del jefe y crea a los barberos desde **Equipo**.
 
+**¿Ya tenías la base creada antes de las reseñas?** Corre una vez [`supabase/actualizacion-1.sql`](supabase/actualizacion-1.sql)
+en el SQL Editor: agrega las reseñas y hace que eliminar un barbero libere su correo. (Una base nueva no lo necesita:
+`schema.sql` ya lo trae.)
+
 Seguridad: las reglas RLS de la base de datos hacen que un barbero solo pueda leer y cambiar **sus** turnos,
 y solo el jefe puede tocar el equipo. Los clientes no tienen cuenta: reservan por funciones del servidor que
 no exponen datos de otros clientes y que impiden que dos personas tomen la misma hora.

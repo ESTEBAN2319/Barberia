@@ -1,4 +1,4 @@
-import type { Booking, Busy } from './types'
+import type { Booking, Busy, PublicReview, ReviewStats } from './types'
 
 export const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -29,4 +29,19 @@ export function uid(): string {
   b[8] = (b[8] & 0x3f) | 0x80
   const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
+
+export function reviewStats(list: Pick<PublicReview, 'rating'>[]): ReviewStats {
+  const byStar: ReviewStats['byStar'] = [0, 0, 0, 0, 0]
+  for (const r of list) byStar[r.rating - 1]++
+  const count = list.length
+  const average = count ? list.reduce((a, r) => a + r.rating, 0) / count : 0
+  return { count, average, byStar }
+}
+
+/** "Camilo Rojas Pérez" → "Camilo R." */
+export function shortName(full: string): string {
+  const [first, second] = full.trim().split(/\s+/)
+  return second ? `${first} ${second[0].toUpperCase()}.` : first
 }

@@ -47,6 +47,12 @@
   margin-left: 0.45rem;
   color: rgba(243, 239, 231, 0.25);
 }
+.strip__short {
+  display: none;
+}
+.is-open .strip__short {
+  color: var(--ok);
+}
 .strip__dot {
   width: 7px;
   height: 7px;
@@ -309,9 +315,16 @@
   .wordmark__text {
     font-size: 1.25rem;
   }
-  .strip__list li:not(.is-first),
-  .strip__city {
+  /* En celular caben las dos sedes con un estado corto */
+  .strip__city,
+  .strip__state {
     display: none;
+  }
+  .strip__short {
+    display: inline;
+  }
+  .strip__list {
+    gap: 1.1rem;
   }
   .strip__wa span {
     display: none;

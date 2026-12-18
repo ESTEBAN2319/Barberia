@@ -4,8 +4,8 @@
 
 import { servicesByBranch, type BranchId } from '../../data/salon'
 import { isoDate } from '../format'
-import { activeStatus, firstFree, makeCode, uid } from './shared'
-import { ApiError, type Api, type Booking, type NewBooking, type NewStaff, type Staff } from './types'
+import { activeStatus, firstFree, makeCode, reviewStats, shortName, uid } from './shared'
+import { ApiError, type Api, type Booking, type NewBooking, type NewStaff, type Review, type Staff } from './types'
 
 type StoredStaff = Staff & { password: string }
 
@@ -13,7 +13,9 @@ const K = {
   staff: 'cus.demo.staff',
   bookings: 'cus.demo.bookings',
   session: 'cus.demo.session',
+  reviews: 'cus.demo.reviews',
   seeded: 'cus.demo.seeded.v2',
+  seededReviews: 'cus.demo.seeded.reviews',
 }
 
 export const DEMO_ACCOUNTS = [
@@ -86,7 +88,37 @@ function seed() {
   localStorage.setItem(K.seeded, '1')
 }
 
+/** Reseñas de ejemplo (se agregan también a demos ya creadas). */
+function seedReviews() {
+  if (localStorage.getItem(K.seededReviews)) return
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString()
+  const r = (barberId: string, branchId: Booking['branchId'], rating: number, author: string, comment: string | null, ago: number): Review => ({
+    id: uid(),
+    bookingId: uid(),
+    barberId,
+    barberName: null,
+    branchId,
+    rating,
+    comment,
+    author,
+    createdAt: daysAgo(ago),
+    hidden: false,
+  })
+  const reviews: Review[] = [
+    r('st-a', 'chicago', 5, 'Camilo R.', 'Andrés me explicó qué corte me quedaba según la forma de la cara. Salí otro.', 3),
+    r('st-owen', 'utopia', 5, 'Felipe Á.', 'Puntual, buena música y el degradado perfecto. Ya tengo mi barbero.', 6),
+    r('st-s', 'chicago', 4, 'Daniel S.', 'Muy buen ritual de barba. El lugar es top, solo tocó esperar unos minutos.', 9),
+    r('st-owen', 'utopia', 5, 'Sebastián N.', null, 12),
+    r('st-a', 'chicago', 5, 'Julián P.', 'Reservé en un minuto desde el celular y me atendieron a la hora exacta.', 15),
+    r('st-s', 'chicago', 5, 'Mateo G.', 'Los mejores en Duitama, sin duda.', 21),
+  ]
+  localStorage.setItem(K.reviews, JSON.stringify(reviews))
+  localStorage.setItem(K.seededReviews, '1')
+}
+
 const staffAll = () => read<StoredStaff[]>(K.staff, [])
+const reviewsAll = () => read<Review[]>(K.reviews, [])
+const withBarberName = (r: Review): Review => ({ ...r, barberName: staffAll().find((s) => s.id === r.barberId)?.name ?? null })
 const bookingsAll = () => read<Booking[]>(K.bookings, [])
 
 function current(): StoredStaff | null {
@@ -109,6 +141,7 @@ const wait = () => new Promise((r) => setTimeout(r, 120))
 
 export function createLocalApi(): Api {
   seed()
+  seedReviews()
   window.addEventListener('storage', (e) => {
     if (e.key?.startsWith('cus.demo.')) emit()
   })
@@ -164,6 +197,44 @@ export function createLocalApi(): Api {
       )
     },
 
+    async publicReviews() {
+      const visible = reviewsAll().filter((r) => !r.hidden)
+      const reviews = visible
+        .map(withBarberName)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 24)
+        .map(({ id, branchId, barberName, rating, comment, author, createdAt }) => ({ id, branchId, barberName, rating, comment, author, createdAt }))
+      return { reviews, stats: reviewStats(visible) }
+    },
+
+    async myReviews(bookingIds) {
+      const out: Record<string, number> = {}
+      for (const r of reviewsAll()) if (bookingIds.includes(r.bookingId)) out[r.bookingId] = r.rating
+      return out
+    },
+
+    async submitReview(bookingId, rating, comment) {
+      await wait()
+      const b = bookingsAll().find((x) => x.id === bookingId)
+      if (!b || b.status !== 'completada') throw new ApiError('Solo puedes calificar un turno ya atendido.', 'invalid')
+      if (rating < 1 || rating > 5) throw new ApiError('Elige de 1 a 5 estrellas.', 'invalid')
+      const all = reviewsAll()
+      if (all.some((r) => r.bookingId === bookingId)) throw new ApiError('Ya calificaste este turno. ¡Gracias!', 'invalid')
+      const review: Review = {
+        id: uid(),
+        bookingId,
+        barberId: b.barberId,
+        barberName: null,
+        branchId: b.branchId,
+        rating,
+        comment: comment?.trim().slice(0, 500) || null,
+        author: shortName(b.client.name),
+        createdAt: new Date().toISOString(),
+        hidden: false,
+      }
+      write(K.reviews, [...all, review])
+    },
+
     async signIn(email, password) {
       await wait()
       const s = staffAll().find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === password)
@@ -205,6 +276,22 @@ export function createLocalApi(): Api {
       write(
         K.bookings,
         all.map((b) => (b.id === id ? { ...b, status } : b)),
+      )
+    },
+
+    async staffReviews() {
+      const me = requireStaff()
+      return reviewsAll()
+        .filter((r) => me.role === 'owner' || r.barberId === me.id)
+        .map(withBarberName)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    },
+
+    async setReviewHidden(id, hidden) {
+      requireOwner()
+      write(
+        K.reviews,
+        reviewsAll().map((r) => (r.id === id ? { ...r, hidden } : r)),
       )
     },
 

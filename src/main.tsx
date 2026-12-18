@@ -19,6 +19,7 @@ const Login = lazy(() => import('./admin/Login'))
 const Agenda = lazy(() => import('./admin/Agenda'))
 const Clients = lazy(() => import('./admin/Clients'))
 const Earnings = lazy(() => import('./admin/Earnings'))
+const StaffReviews = lazy(() => import('./admin/Reviews'))
 const Team = lazy(() => import('./admin/Team'))
 const Account = lazy(() => import('./admin/Account'))
 
@@ -54,6 +55,7 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<Agenda />} />
               <Route path="clientes" element={<Clients />} />
               <Route path="ganancias" element={<Earnings />} />
+              <Route path="resenas" element={<StaffReviews />} />
               <Route path="equipo" element={<Team />} />
               <Route path="cuenta" element={<Account />} />
             </Route>

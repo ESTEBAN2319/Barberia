@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Img from '../components/Img'
+import { Stars } from '../components/Stars'
 import { branches, getBranch, mapsDirectionsUrl, mapsEmbedUrl, mapsPlaceUrl, servicesByBranch, type BranchId, type Service } from '../data/salon'
-import { api } from '../lib/api'
+import { api, type PublicReview, type ReviewStats } from '../lib/api'
 import { duration, money } from '../lib/format'
 import { useQuery } from '../lib/hooks'
 import { hoursRows, openStatus } from '../lib/hours'
@@ -14,7 +15,12 @@ function groupByCategory(list: Service[]) {
   return [...map.entries()]
 }
 
-function Hero() {
+type ReviewsData = { reviews: PublicReview[]; stats: ReviewStats } | undefined
+
+const avgText = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+function Hero({ reviews }: { reviews: ReviewsData }) {
+  const stats = reviews?.stats
   return (
     <section className="hero">
       <div className="hero__media" aria-hidden>
@@ -61,10 +67,24 @@ function Hero() {
             )
           })}
           <div className="hero__stats">
-            <div>
-              <strong className="serif">5,0</strong>
-              <span>en reseñas</span>
-            </div>
+            {stats && stats.count > 0 ? (
+              <a href="#resenas" className="hero__stat-link">
+                <strong className="serif">
+                  {avgText(stats.average)}
+                  <span className="hero__star" aria-hidden>
+                    ★
+                  </span>
+                </strong>
+                <span>
+                  {stats.count} {stats.count === 1 ? 'reseña' : 'reseñas'}
+                </span>
+              </a>
+            ) : (
+              <div>
+                <strong className="serif">1 min</strong>
+                <span>para reservar</span>
+              </div>
+            )}
             <div>
               <strong className="serif">7</strong>
               <span>días a la semana</span>
@@ -316,14 +336,105 @@ function Closing() {
   )
 }
 
+const ago = (iso: string) => {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  if (days < 1) return 'hoy'
+  if (days === 1) return 'ayer'
+  if (days < 30) return `hace ${days} días`
+  const months = Math.floor(days / 30)
+  return months === 1 ? 'hace un mes' : `hace ${months} meses`
+}
+
+function Reviews({ data }: { data: ReviewsData }) {
+  const [all, setAll] = useState(false)
+  if (!data) return null
+  const { reviews, stats } = data
+  const shown = all ? reviews : reviews.slice(0, 6)
+  return (
+    <section id="resenas" className="reviews">
+      <div className="wrap reviews__grid">
+        <div className="reviews__summary">
+          <p className="eyebrow">Reseñas</p>
+          <h2 className="serif section-title">
+            Lo dicen <em>ellos.</em>
+          </h2>
+          {stats.count > 0 ? (
+            <>
+              <div className="reviews__score">
+                <strong className="serif">{avgText(stats.average)}</strong>
+                <div>
+                  <Stars value={stats.average} size={20} />
+                  <span>
+                    {stats.count} {stats.count === 1 ? 'reseña' : 'reseñas'} de clientes
+                  </span>
+                </div>
+              </div>
+              <ul className="reviews__bars" aria-label="Reparto de calificaciones">
+                {[5, 4, 3, 2, 1].map((n) => {
+                  const c = stats.byStar[n - 1]
+                  return (
+                    <li key={n}>
+                      <span className="mono">{n}★</span>
+                      <span className="reviews__track">
+                        <span style={{ width: `${stats.count ? (c / stats.count) * 100 : 0}%` }} />
+                      </span>
+                      <span className="mono reviews__n">{c}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          ) : (
+            <p className="reviews__empty">
+              Aún no hay reseñas. Después de tu visita te enviaremos un enlace por WhatsApp para que califiques con estrellas.
+            </p>
+          )}
+          <p className="reviews__how">Solo califican clientes con un turno atendido: cada reseña es de una visita real.</p>
+        </div>
+
+        {reviews.length > 0 && (
+          <div className="reviews__list">
+            <div className="reviews__cards">
+              {shown.map((r) => (
+                <figure key={r.id} className="rcard">
+                  <Stars value={r.rating} size={15} />
+                  {r.comment ? (
+                    <blockquote className="rcard__text">“{r.comment}”</blockquote>
+                  ) : (
+                    <p className="rcard__text rcard__text--bare">Calificó su visita con {r.rating} {r.rating === 1 ? 'estrella' : 'estrellas'}.</p>
+                  )}
+                  <figcaption>
+                    <strong>{r.author}</strong>
+                    <span>
+                      {r.barberName ? `con ${r.barberName} · ` : ''}
+                      {getBranch(r.branchId).short} · {ago(r.createdAt)}
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+            {reviews.length > 6 && (
+              <button type="button" className="btn btn--ghost btn--sm reviews__more" onClick={() => setAll(!all)}>
+                {all ? 'Ver menos' : `Ver más reseñas (${reviews.length - 6})`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default function Home() {
+  const { data: reviews } = useQuery(() => api.publicReviews(), [])
   return (
     <>
-      <Hero />
+      <Hero reviews={reviews} />
       <Gallery />
       <Menu />
       <Method />
       <Team />
+      <Reviews data={reviews} />
       <Branches />
       <Closing />
     </>

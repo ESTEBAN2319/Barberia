@@ -1,6 +1,6 @@
 import FoxMark from '../components/FoxMark'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarIcon, LogoutIcon, MoneyIcon, ScissorsIcon, UserIcon, UsersIcon } from '../components/icons'
+import { CalendarIcon, LogoutIcon, MoneyIcon, ScissorsIcon, StarIcon, UserIcon, UsersIcon } from '../components/icons'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import './admin.css'
@@ -17,6 +17,7 @@ export default function AdminLayout() {
     { to: '/admin', label: 'Agenda', icon: <CalendarIcon />, end: true },
     { to: '/admin/clientes', label: 'Clientes', icon: <UsersIcon /> },
     { to: '/admin/ganancias', label: 'Ganancias', icon: <MoneyIcon /> },
+    { to: '/admin/resenas', label: 'Reseñas', icon: <StarIcon /> },
     ...(isOwner ? [{ to: '/admin/equipo', label: 'Equipo', icon: <ScissorsIcon /> }] : []),
     { to: '/admin/cuenta', label: 'Mi cuenta', icon: <UserIcon /> },
   ]

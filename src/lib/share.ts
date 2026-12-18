@@ -33,7 +33,7 @@ export const MESSAGE_LABELS: Record<MessageKind, string> = {
   confirmar: 'Confirmar turno',
   recordar: 'Recordatorio',
   reprogramar: 'Proponer otra hora',
-  gracias: 'Gracias por venir',
+  gracias: 'Gracias + pedir reseña',
   libre: 'Mensaje libre',
 }
 
@@ -46,7 +46,7 @@ export function whatsappToClient(kind: MessageKind, b: Booking, barberName?: str
     confirmar: `Hola ${first}, te confirmo tu turno el ${when} en ${branch.address}, ${branch.city}. ¡Te espero!${sign}`,
     recordar: `Hola ${first}, te recuerdo tu turno del ${when}; si no puedes llegar, avísame por aquí.${sign}`,
     reprogramar: `Hola ${first}, tuve un imprevisto con tu turno del ${when}: ¿te sirve moverlo a otra hora? Dime qué horario te queda bien.${sign}`,
-    gracias: `Gracias por venir, ${first}. Cuando quieras repetir, aparta tu turno en la app. ¡Nos vemos!${sign}`,
+    gracias: `Gracias por venir, ${first}. ¿Nos regalas 30 segundos para calificar tu visita? ${window.location.origin}/turno/${b.id}#calificar\nCuando quieras repetir, aparta tu turno en la app. ¡Nos vemos!${sign}`,
     libre: `Hola ${first}, `,
   }
   return wa(b.client.phone, text[kind])

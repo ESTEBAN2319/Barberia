@@ -31,18 +31,17 @@ function StatusStrip() {
     return () => window.clearInterval(t)
   }, [])
   const states = branches.map((b) => ({ b, st: openStatus(b, now) }))
-  // En celular solo cabe una: se muestra primero la que esté abierta.
-  const first = [...states].sort((x, y) => Number(y.st.open) - Number(x.st.open))[0]
   return (
     <div className="strip">
       <div className="wrap strip__inner">
         <ul className="strip__list">
           {states.map(({ b, st }) => (
-            <li key={b.id} className={`${st.open ? 'is-open' : ''} ${b.id === first.b.id ? 'is-first' : ''}`}>
+            <li key={b.id} className={st.open ? 'is-open' : ''}>
               <span className="strip__dot" aria-hidden />
               <strong>{b.short}</strong>
               <span className="strip__city">{b.city}</span>
               <span className="strip__state">{st.label}</span>
+              <span className="strip__short">{st.open ? 'Abierto' : 'Cerrado'}</span>
             </li>
           ))}
         </ul>

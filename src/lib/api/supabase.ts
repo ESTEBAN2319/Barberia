@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { BranchId } from '../../data/salon'
-import { ApiError, type Api, type Booking, type Role, type Staff } from './types'
+import { reviewStats } from './shared'
+import { ApiError, type Api, type Booking, type PublicReview, type Review, type Role, type Staff } from './types'
 
 interface BookingRow {
   id: string
@@ -49,6 +50,30 @@ const toBooking = (r: BookingRow): Booking => ({
   createdAt: r.created_at,
 })
 
+interface ReviewRow {
+  id: string
+  booking_id: string
+  branch_id: BranchId
+  barber_id: string | null
+  barber_name?: string | null
+  staff?: { name: string } | null
+  rating: number
+  comment: string | null
+  author: string
+  hidden: boolean
+  created_at: string
+}
+
+const toPublicReview = (r: ReviewRow): PublicReview => ({
+  id: r.id,
+  branchId: r.branch_id,
+  barberName: r.barber_name ?? r.staff?.name ?? null,
+  rating: r.rating,
+  comment: r.comment,
+  author: r.author,
+  createdAt: r.created_at,
+})
+
 const toStaff = (r: StaffRow): Staff => ({
   id: r.id,
   name: r.name,
@@ -66,9 +91,17 @@ function fail(error: { message: string } | null): never {
   if (msg.includes('datos_invalidos')) throw new ApiError('Revisa tu nombre y celular.', 'invalid')
   if (msg.includes('fecha_invalida')) throw new ApiError('Esa fecha no está disponible.', 'invalid')
   if (msg.includes('Invalid login')) throw new ApiError('Correo o contraseña incorrectos.', 'auth')
+  if (msg.includes('Could not find the function') || msg.includes('does not exist'))
+    throw new ApiError('Falta actualizar la base de datos: corre supabase/actualizacion-1.sql en el SQL Editor de Supabase.', 'unknown')
+  if (msg.includes('no_calificable')) throw new ApiError('Solo puedes calificar un turno ya atendido (hasta 30 días después).', 'invalid')
+  if (msg.includes('ya_calificado')) throw new ApiError('Ya calificaste este turno. ¡Gracias!', 'invalid')
   if (msg.includes('Email not confirmed'))
     throw new ApiError('Tu correo aún no está confirmado. Abre el correo que te llegó (revisa también spam) y toca el enlace.', 'auth')
-  if (/rate limit|too many/i.test(msg)) throw new ApiError('Se enviaron demasiados correos seguidos. Espera unos minutos e intenta de nuevo.', 'invalid')
+  if (/rate limit|too many/i.test(msg))
+    throw new ApiError(
+      'Supabase no deja enviar más correos de confirmación por ahora (su correo de prueba manda muy pocos por hora). Espera una hora o configura un correo propio en Supabase.',
+      'rate_limit',
+    )
   if (msg.includes('already registered')) throw new ApiError('Ya existe una cuenta con ese correo.', 'invalid')
   if (msg.includes('permission denied'))
     throw new ApiError('La base de datos no tiene los permisos del panel. Corre de nuevo supabase/schema.sql en el SQL Editor.', 'forbidden')
@@ -146,6 +179,27 @@ export function createSupabaseApi(url: string, key: string): Api {
       emit()
     },
 
+    async publicReviews() {
+      const [list, stats] = await Promise.all([sb.rpc('public_reviews', { p_limit: 24 }), sb.rpc('review_stats')])
+      if (list.error) fail(list.error)
+      if (stats.error) fail(stats.error)
+      const counts = (stats.data as { rating: number; total: number }[]).flatMap((r) => Array.from({ length: Number(r.total) }, () => ({ rating: r.rating })))
+      return { reviews: (list.data as ReviewRow[]).map(toPublicReview), stats: reviewStats(counts) }
+    },
+
+    async myReviews(bookingIds) {
+      if (!bookingIds.length) return {}
+      const { data, error } = await sb.rpc('my_reviews', { p_ids: bookingIds })
+      if (error) fail(error)
+      return Object.fromEntries((data as { booking_id: string; rating: number }[]).map((r) => [r.booking_id, r.rating]))
+    },
+
+    async submitReview(bookingId, rating, comment) {
+      const { error } = await sb.rpc('submit_review', { p_booking: bookingId, p_rating: rating, p_comment: comment ?? '' })
+      if (error) fail(error)
+      emit()
+    },
+
     async signIn(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password })
       if (error) fail(error)
@@ -182,6 +236,20 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async setStatus(id, status) {
       const { error } = await sb.from('bookings').update({ status }).eq('id', id)
+      if (error) fail(error)
+      emit()
+    },
+
+    async staffReviews() {
+      const { data, error } = await sb.from('reviews').select('*, staff(name)').order('created_at', { ascending: false })
+      if (error) fail(error)
+      return (data as ReviewRow[]).map(
+        (r): Review => ({ ...toPublicReview(r), bookingId: r.booking_id, barberId: r.barber_id, hidden: r.hidden }),
+      )
+    },
+
+    async setReviewHidden(id, hidden) {
+      const { error } = await sb.from('reviews').update({ hidden }).eq('id', id)
       if (error) fail(error)
       emit()
     },
@@ -229,7 +297,8 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async removeStaff(id) {
-      const { error } = await sb.from('staff').delete().eq('id', id)
+      // Borra también la cuenta de acceso: así el correo queda libre para volver a usarse.
+      const { error } = await sb.rpc('delete_staff', { p_id: id })
       if (error) fail(error)
       emit()
     },

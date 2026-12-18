@@ -231,7 +231,8 @@ function MemberCard({ s, isMe }: { s: Staff; isMe: boolean }) {
         onClose={closeAsk}
         consequence={
           <>
-            Ya no podrá entrar al panel ni recibir reservas. Sus turnos pasados se conservan sin barbero asignado.
+            Se borra su cuenta: ya no podrá entrar ni recibir reservas, y su correo queda libre por si vuelve. Sus turnos pasados se
+            conservan sin barbero asignado.
             {s.active && (
               <>
                 <br />

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { Stars } from '../components/Stars'
 import Ticket from '../components/Ticket'
 import { api, type Booking } from '../lib/api'
 import { useMyBookings } from '../lib/bookings'
@@ -23,6 +24,8 @@ export default function MyBookings() {
     .filter((b) => b.date < today || b.status !== 'confirmada')
     .sort(byDate)
     .reverse()
+  const attendedIds = past.filter((b) => b.status === 'completada').map((b) => b.id)
+  const { data: rated = {} } = useQuery(() => api.myReviews(attendedIds), [attendedIds.join()])
 
   return (
     <section className="wrap mine">
@@ -83,7 +86,22 @@ export default function MyBookings() {
           <h2 className="mine__sub">Historial</h2>
           <div className="mine__grid mine__grid--past">
             {past.map((b) => (
-              <Ticket key={b.id} booking={b} barberName={nameOf(b.barberId)} compact />
+              <div key={b.id} className="mine__item">
+                <Ticket booking={b} barberName={nameOf(b.barberId)} compact />
+                {b.status === 'completada' && (
+                  <div className="mine__actions">
+                    {rated[b.id] ? (
+                      <span className="mine__rated">
+                        <Stars value={rated[b.id]} size={15} /> Tu reseña
+                      </span>
+                    ) : (
+                      <Link to={`/turno/${b.id}#calificar`} className="btn btn--gold btn--sm">
+                        ★ Calificar visita
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </>

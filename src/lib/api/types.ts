@@ -60,6 +60,32 @@ export interface NewBooking {
   client: { name: string; phone: string; note?: string }
 }
 
+/** Reseña tal como se muestra en la página pública (sin datos del cliente). */
+export interface PublicReview {
+  id: string
+  branchId: BranchId
+  barberName: string | null
+  rating: number
+  comment: string | null
+  /** Nombre corto del cliente: "Camilo R." */
+  author: string
+  createdAt: string
+}
+
+export interface ReviewStats {
+  count: number
+  average: number
+  /** cuántas hay de 1, 2, 3, 4 y 5 estrellas (índice 0 = 1 estrella) */
+  byStar: [number, number, number, number, number]
+}
+
+/** Reseña vista desde el panel: el barbero ve las suyas, el jefe todas. */
+export interface Review extends PublicReview {
+  bookingId: string
+  barberId: string | null
+  hidden: boolean
+}
+
 export interface NewStaff {
   name: string
   email: string
@@ -73,7 +99,7 @@ export interface NewStaff {
 export class ApiError extends Error {
   constructor(
     message: string,
-    public code: 'slot_taken' | 'auth' | 'forbidden' | 'not_found' | 'invalid' | 'unknown' = 'unknown',
+    public code: 'slot_taken' | 'auth' | 'forbidden' | 'not_found' | 'invalid' | 'rate_limit' | 'unknown' = 'unknown',
   ) {
     super(message)
   }
@@ -88,6 +114,11 @@ export interface Api {
   createBooking(input: NewBooking): Promise<Booking>
   getBookings(ids: string[]): Promise<Booking[]>
   cancelBooking(id: string): Promise<void>
+  publicReviews(): Promise<{ reviews: PublicReview[]; stats: ReviewStats }>
+  /** Qué turnos de este aparato ya tienen reseña (id del turno → estrellas). */
+  myReviews(bookingIds: string[]): Promise<Record<string, number>>
+  /** Solo para turnos atendidos y una vez por turno. */
+  submitReview(bookingId: string, rating: number, comment?: string): Promise<void>
 
   // Sesión del equipo
   signIn(email: string, password: string): Promise<Staff>
@@ -98,6 +129,9 @@ export interface Api {
   // Equipo (RLS: el barbero ve lo suyo, el jefe ve todo)
   staffBookings(from: string, to: string): Promise<Booking[]>
   setStatus(id: string, status: BookingStatus): Promise<void>
+  staffReviews(): Promise<Review[]>
+  /** Solo jefe: ocultar o volver a mostrar una reseña en la página. */
+  setReviewHidden(id: string, hidden: boolean): Promise<void>
 
   // Solo jefe
   listStaff(): Promise<Staff[]>
