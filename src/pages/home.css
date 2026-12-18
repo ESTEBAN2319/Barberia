@@ -686,3 +686,10 @@
     flex-basis: 68vw;
   }
 }
+
+.hero__title {
+  text-wrap: balance;
+}
+.hero__nowrap {
+  white-space: nowrap;
+}

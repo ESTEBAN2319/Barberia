@@ -24,13 +24,13 @@ function Hero() {
         <div className="hero__copy">
           <p className="eyebrow">Duitama · Cerinza — Boyacá</p>
           <h1 className="hero__title serif">
-            Tu cara ya tiene un corte.
+            El corte que te queda a ti.
             <br />
-            <em>Nosotros lo encontramos.</em>
+            <em className="hero__nowrap">No al de la foto.</em>
           </h1>
           <p className="hero__lead">
-            Barbería con visagismo personalizado: leemos tus facciones antes de tocar la máquina. Aparta tu turno en menos de
-            un minuto, sin llamadas ni esperas.
+            Antes de prender la máquina miramos la forma de tu cara, cómo crece tu pelo y cómo te gusta verte. Reserva en un
+            minuto en Duitama o Cerinza, sin llamar ni hacer fila.
           </p>
           <div className="hero__actions">
             <Link to="/reservar" className="btn btn--gold">
