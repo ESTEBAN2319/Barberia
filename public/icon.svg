@@ -1,15 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <clipPath id="pole"><rect x="206" y="128" width="100" height="256" rx="18"/></clipPath>
-    <pattern id="stripes" width="64" height="64" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-      <rect width="64" height="64" fill="#ead08f"/>
-      <rect width="64" height="22" fill="#8a6a24"/>
-      <rect y="32" width="64" height="8" fill="#16130e"/>
-    </pattern>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2c4" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#fff2c4" stop-opacity="0"/>
+    </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="#14110f"/>
-  <g clip-path="url(#pole)"><rect x="180" y="100" width="160" height="320" fill="url(#stripes)"/></g>
-  <rect x="190" y="92" width="132" height="40" rx="12" fill="#c9a15b"/>
-  <rect x="190" y="380" width="132" height="40" rx="12" fill="#c9a15b"/>
-  <circle cx="256" cy="72" r="18" fill="#c9a15b"/>
+  <rect width="512" height="512" fill="#0b0b0b"/>
+  <g transform="translate(84 92) scale(5.4)">
+    <polygon points="5,2 11,33 21,23" fill="#f0d896"/>
+    <polygon points="5,2 21,23 25,21" fill="#7d5f22"/>
+    <polygon points="59,2 53,33 43,23" fill="#cfa954"/>
+    <polygon points="59,2 43,23 39,21" fill="#5c4519"/>
+    <polygon points="21,23 25,21 32,26 39,21 43,23 32,35" fill="#e8ca7c"/>
+    <polygon points="11,33 21,23 32,35 32,61" fill="#d4ae5c"/>
+    <polygon points="53,33 43,23 32,35 32,61" fill="#a7802f"/>
+    <polygon points="11,33 32,61 19,44" fill="#b8923f"/>
+    <polygon points="53,33 32,61 45,44" fill="#765a20"/>
+    <polygon points="21,33 28,36.5 23,36.5" fill="#0b0b0b"/>
+    <polygon points="43,33 36,36.5 41,36.5" fill="#0b0b0b"/>
+    <polygon points="5,2 11,33 32,61 53,33 59,2 39,21 32,26 25,21" fill="url(#g)"/>
+  </g>
 </svg>

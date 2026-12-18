@@ -1,3 +1,4 @@
+import FoxMark from '../components/FoxMark'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { CalendarIcon, LogoutIcon, MoneyIcon, ScissorsIcon, UserIcon, UsersIcon } from '../components/icons'
 import { api } from '../lib/api'
@@ -24,7 +25,7 @@ export default function AdminLayout() {
     <div className="adm">
       <aside className="adm-side">
         <Link to="/admin" className="adm-brand">
-          <span className="wordmark__pole pole" aria-hidden />
+          <FoxMark size={30} />
           <span>
             <span className="serif">Chicago</span> <em className="serif">Utopía</em>
             <small>Panel</small>

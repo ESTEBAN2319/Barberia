@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import FoxMark from '../components/FoxMark'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Img from '../components/Img'
 import { api } from '../lib/api'
@@ -37,7 +38,7 @@ export default function Login() {
       <Img name="sillon" alt="" className="login__bg" sizes="100vw" priority />
       <div className="login__card">
         <Link to="/" className="adm-brand">
-          <span className="wordmark__pole pole" aria-hidden />
+          <FoxMark size={30} />
           <span>
             <span className="serif">Chicago</span> <em className="serif">Utopía</em>
             <small>Panel del equipo</small>

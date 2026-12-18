@@ -5,14 +5,13 @@ import { LockIcon, WhatsAppIcon } from './icons'
 import { openStatus } from '../lib/hours'
 import { useMyBookings } from '../lib/bookings'
 import { isoDate } from '../lib/format'
+import FoxMark from './FoxMark'
 import './layout.css'
 
 function Wordmark() {
   return (
     <Link to="/" className="wordmark" aria-label="Chicago Utopia Studio, inicio">
-      <span className="wordmark__mark" aria-hidden>
-        <span className="wordmark__pole pole" />
-      </span>
+      <FoxMark className="wordmark__mark" />
       <span className="wordmark__lockup">
         <span className="wordmark__text">
           <span className="serif">Chicago</span>

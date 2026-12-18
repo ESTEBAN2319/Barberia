@@ -63,7 +63,7 @@ export const branches: Branch[] = [
     name: 'Utopía Barber Studio',
     short: 'Utopía',
     city: 'Cerinza',
-    address: 'Calle 6 # 7-35',
+    address: 'Calle 6 # 8-53',
     whatsapp: WHATSAPP,
     maps: { name: 'Utopía barbería estudio', placeId: 'ChIJ1WC3gyg7ao4R_gaixbJnjx4', lat: 5.9554424, lng: -72.949485 },
     hours: {
