@@ -1,0 +1,44 @@
+<!-- Supabase → Authentication → Emails → Templates → "Confirm sign up" → Body (pegar todo).
+     Asunto sugerido: Confirma tu cuenta del equipo · Chicago Utopia Studio -->
+<div style="margin:0;padding:32px 12px;background:#0b0b0b;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#141210;border:1px solid #3a2f17;border-radius:14px;">
+    <tr>
+      <td style="padding:32px 32px 8px;text-align:center;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;color:#f3efe7;">
+          Chicago <em style="color:#cfa954;">Utopía</em>
+        </div>
+        <div style="margin-top:6px;font-size:10px;letter-spacing:4px;color:#8d8980;">BARBER STUDIO</div>
+        <div style="margin:22px auto 0;width:60px;height:1px;background:#cfa954;"></div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 32px 8px;text-align:center;">
+        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2;color:#f3efe7;">
+          Ya eres parte del equipo.
+        </h1>
+        <p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#c4bfb5;">
+          El jefe te creó una cuenta en el panel de barberos. Confirma tu correo
+          para ver tu agenda, tus clientes y tus ganancias.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px 32px;text-align:center;">
+        <a href="{{ .ConfirmationURL }}"
+           style="display:inline-block;padding:14px 34px;border-radius:999px;background:#cfa954;color:#0b0b0b;font-size:15px;font-weight:bold;text-decoration:none;">
+          Confirmar mi cuenta
+        </a>
+        <p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#8d8980;">
+          Después entra con <strong style="color:#c4bfb5;">{{ .Email }}</strong>
+          y la contraseña que te dio el jefe. Puedes cambiarla en “Mi cuenta”.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:18px 32px 28px;border-top:1px solid #2a2620;text-align:center;font-size:11px;line-height:1.6;color:#6f6b63;">
+        Chicago Barber Studio · Duitama &nbsp;|&nbsp; Utopía Barber Studio · Cerinza<br />
+        Si no esperabas este correo, ignóralo: nadie podrá entrar sin confirmarlo.
+      </td>
+    </tr>
+  </table>
+</div>
