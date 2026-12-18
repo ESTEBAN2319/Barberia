@@ -8,7 +8,23 @@ const toMin = (hhmm: string) => {
 
 export const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 
-export function openStatus(branch: Branch, now = new Date()): { open: boolean; label: string } {
+/** Hora de pared en Colombia, sin importar la zona horaria del aparato de quien mira. */
+function bogotaWallClock(d: Date): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(d)
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value)
+  return new Date(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'))
+}
+
+export function openStatus(branch: Branch, at = new Date()): { open: boolean; label: string } {
+  const now = bogotaWallClock(at)
   const today = branch.hours[now.getDay()]
   const nowMin = now.getHours() * 60 + now.getMinutes()
   if (today && nowMin >= toMin(today[0]) && nowMin < toMin(today[1])) {

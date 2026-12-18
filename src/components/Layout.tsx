@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { branches } from '../data/salon'
-import { LockIcon } from './icons'
+import { LockIcon, WhatsAppIcon } from './icons'
+import { openStatus } from '../lib/hours'
 import { useMyBookings } from '../lib/bookings'
 import { isoDate } from '../lib/format'
 import './layout.css'
@@ -9,13 +10,82 @@ import './layout.css'
 function Wordmark() {
   return (
     <Link to="/" className="wordmark" aria-label="Chicago Utopia Studio, inicio">
-      <span className="wordmark__pole pole" aria-hidden />
-      <span className="wordmark__text">
-        <span className="serif">Chicago</span>
-        <em className="serif">Utopía</em>
+      <span className="wordmark__mark" aria-hidden>
+        <span className="wordmark__pole pole" />
+      </span>
+      <span className="wordmark__lockup">
+        <span className="wordmark__text">
+          <span className="serif">Chicago</span>
+          <em className="serif">Utopía</em>
+        </span>
+        <span className="wordmark__kicker">Barber Studio</span>
       </span>
     </Link>
   )
+}
+
+/** Franja superior: si cada sede está abierta ahora mismo, y WhatsApp a la mano. */
+function StatusStrip() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(t)
+  }, [])
+  const states = branches.map((b) => ({ b, st: openStatus(b, now) }))
+  // En celular solo cabe una: se muestra primero la que esté abierta.
+  const first = [...states].sort((x, y) => Number(y.st.open) - Number(x.st.open))[0]
+  return (
+    <div className="strip">
+      <div className="wrap strip__inner">
+        <ul className="strip__list">
+          {states.map(({ b, st }) => (
+            <li key={b.id} className={`${st.open ? 'is-open' : ''} ${b.id === first.b.id ? 'is-first' : ''}`}>
+              <span className="strip__dot" aria-hidden />
+              <strong>{b.short}</strong>
+              <span className="strip__city">{b.city}</span>
+              <span className="strip__state">{st.label}</span>
+            </li>
+          ))}
+        </ul>
+        <a className="strip__wa" href={`https://wa.me/${branches[0].whatsapp}`} target="_blank" rel="noreferrer">
+          <WhatsAppIcon size={14} />
+          <span>Escríbenos</span>
+        </a>
+      </div>
+    </div>
+  )
+}
+
+/** Sección de la página de inicio que se está viendo, para marcarla en el menú. */
+function useSectionInView(enabled: boolean) {
+  const [current, setCurrent] = useState<string | null>(null)
+  useEffect(() => {
+    if (!enabled) return setCurrent(null)
+    const ids = ['servicios', 'sedes']
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e)
+    const seen = new Map<string, boolean>()
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => seen.set(e.target.id, e.isIntersecting))
+        setCurrent(ids.find((id) => seen.get(id)) ?? null)
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    )
+    els.forEach((e) => io.observe(e))
+    return () => io.disconnect()
+  }, [enabled])
+  return current
+}
+
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  return scrolled
 }
 
 function useUpcomingCount() {
@@ -28,6 +98,9 @@ export default function Layout() {
   const { pathname, hash } = useLocation()
   const upcoming = useUpcomingCount()
   const inBooking = pathname.startsWith('/reservar')
+  const isHome = pathname === '/'
+  const scrolled = useScrolled()
+  const section = useSectionInView(isHome)
 
   useEffect(() => {
     if (hash) {
@@ -39,16 +112,22 @@ export default function Layout() {
 
   return (
     <div className={`shell ${inBooking ? 'shell--booking' : ''}`}>
-      <header className="topbar">
+      {isHome && <StatusStrip />}
+      <header className={`topbar ${scrolled ? 'is-scrolled' : ''} ${isHome ? 'topbar--home' : ''}`}>
         <div className="wrap topbar__inner">
           <Wordmark />
           <nav className="topbar__nav" aria-label="Principal">
-            <Link to="/#servicios">Servicios</Link>
-            <Link to="/#sedes">Sedes</Link>
+            <Link to="/#servicios" className={section === 'servicios' ? 'active' : ''}>
+              Servicios
+            </Link>
+            <Link to="/#sedes" className={section === 'sedes' ? 'active' : ''}>
+              Sedes
+            </Link>
             <NavLink to="/mis-turnos">
               Mis turnos{upcoming > 0 && <span className="badge">{upcoming}</span>}
             </NavLink>
           </nav>
+          <span className="topbar__sep" aria-hidden />
           <Link to="/admin" className="topbar__staff" title="Acceso solo para el equipo" aria-label="Acceso del equipo">
             <LockIcon />
             <span>Barberos</span>
