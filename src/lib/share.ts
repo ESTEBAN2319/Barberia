@@ -52,6 +52,19 @@ export function whatsappToClient(kind: MessageKind, b: Booking, barberName?: str
   return wa(b.client.phone, text[kind])
 }
 
+/** Barbero → cliente: aviso de que su turno se canceló, con enlace para elegir otra hora. */
+export function whatsappCancelled(b: Booking, barberName?: string) {
+  const branch = getBranch(b.branchId)
+  const first = b.client.name.split(' ')[0]
+  const when = `${longDate(fromIsoDate(b.date))} a las ${time12(b.time)}`
+  const sign = barberName ? `\n— ${barberName}, ${branch.name}` : `\n— ${branch.name}`
+  const link = `${window.location.origin}/reservar?sede=${branch.id}`
+  return wa(
+    b.client.phone,
+    `Hola ${first}, te escribo para avisarte que tu turno del ${when} quedó cancelado. Disculpa la molestia. Si quieres, aparta otra hora aquí: ${link}${sign}`,
+  )
+}
+
 export const callLink = (phone: string) => `tel:+57${phone.replace(/\D/g, '').slice(-10)}`
 
 export function downloadIcs(b: Booking) {

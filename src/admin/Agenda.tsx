@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { CheckIcon, ChevronLeft, ChevronRight, PhoneIcon, WhatsAppIcon, XIcon } from '../components/icons'
 import { branches, getBranch, type BranchId } from '../data/salon'
 import { api, type Booking, type BookingStatus } from '../lib/api'
@@ -6,10 +7,11 @@ import { toMin } from '../lib/api/shared'
 import { useAuth } from '../lib/auth'
 import { duration, fromIsoDate, isoDate, longDate, money, time12, weekdayShort } from '../lib/format'
 import { useQuery } from '../lib/hooks'
-import { callLink, MESSAGE_LABELS, whatsappToClient, type MessageKind } from '../lib/share'
+import { callLink, MESSAGE_LABELS, whatsappCancelled, whatsappToClient, type MessageKind } from '../lib/share'
 import Timeline, { type TimelineColumn } from './Timeline'
 
 const VIEW_KEY = 'cus.agenda.view'
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const STATUS_LABEL: Record<BookingStatus, string> = {
   confirmada: 'Por atender',
@@ -286,6 +288,14 @@ function Appointment({ b, isNext, barberName, showBarber }: { b: Booking; isNext
       setBusy(false)
     }
   }
+  const [asking, setAsking] = useState(false)
+  const [notify, setNotify] = useState(true)
+  const closeAsk = useCallback(() => setAsking(false), [])
+  async function cancelBooking() {
+    // WhatsApp se abre antes de esperar al servidor: si no, el navegador lo bloquea como ventana emergente.
+    if (notify) window.open(whatsappCancelled(b, barberName), '_blank', 'noopener')
+    await api.setStatus(b.id, 'cancelada')
+  }
   const kinds: MessageKind[] = b.status === 'completada' ? ['gracias', 'libre'] : ['confirmar', 'recordar', 'reprogramar', 'libre']
 
   return (
@@ -339,12 +349,7 @@ function Appointment({ b, isNext, barberName, showBarber }: { b: Booking; isNext
               <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => set('no_asistio')}>
                 No vino
               </button>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm btn--danger"
-                disabled={busy}
-                onClick={() => confirm(`¿Cancelar el turno de ${b.client.name}? La hora quedará libre.`) && set('cancelada')}
-              >
+              <button type="button" className="btn btn--ghost btn--sm btn--danger" disabled={busy} onClick={() => setAsking(true)}>
                 <XIcon /> Cancelar
               </button>
             </>
@@ -356,6 +361,30 @@ function Appointment({ b, isNext, barberName, showBarber }: { b: Booking; isNext
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={asking}
+        title="¿Cancelar este turno?"
+        confirmLabel="Sí, cancelar turno"
+        cancelLabel="No, mantenerlo"
+        onConfirm={cancelBooking}
+        onClose={closeAsk}
+        consequence="La hora queda libre para que otro cliente la reserve. Si te equivocas, puedes deshacerlo desde la agenda."
+      >
+        <strong>{b.client.name}</strong>
+        <span className="muted">
+          {cap(longDate(fromIsoDate(b.date)))} · {time12(b.time)}
+        </span>
+        <br />
+        <span className="muted">
+          {b.serviceNames.join(' + ')}
+          {showBarber ? ` · con ${barberName}` : ''}
+        </span>
+        <label className="confirm__check">
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+          Avisarle por WhatsApp que se canceló
+        </label>
+      </ConfirmDialog>
     </li>
   )
 }

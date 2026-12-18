@@ -1,0 +1,161 @@
+/* ---------- Ventana de confirmación ---------- */
+.confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 5, 4, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: confirm-fade 0.15s ease;
+}
+.confirm__panel {
+  width: min(440px, 100%);
+  padding: 1.75rem 1.5rem 1.5rem;
+  border-radius: 16px;
+  background: #171512;
+  border: 1px solid rgba(207, 169, 84, 0.22);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  color: var(--paper);
+  text-align: center;
+  animation: confirm-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.confirm__icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 0.9rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 600 1.5rem var(--sans);
+  color: var(--gold-light);
+  background: rgba(207, 169, 84, 0.12);
+  border: 1px solid rgba(207, 169, 84, 0.35);
+}
+.confirm__panel--danger .confirm__icon {
+  color: #f1a493;
+  background: rgba(224, 128, 111, 0.12);
+  border-color: rgba(224, 128, 111, 0.4);
+}
+.confirm__title {
+  margin: 0;
+  font-size: 1.85rem;
+  line-height: 1.1;
+  font-weight: 400;
+}
+.confirm__summary {
+  margin: 1.1rem 0 0;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: rgba(243, 239, 231, 0.04);
+  border: 1px solid var(--line-dark);
+  text-align: left;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.confirm__summary strong {
+  display: block;
+  font-size: 1.02rem;
+}
+.confirm__summary .muted {
+  color: var(--smoke-light);
+}
+.confirm__consequence {
+  margin: 0.9rem 0 0;
+  color: var(--smoke-light);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.confirm__check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--line-dark);
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+.confirm__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+  flex: none;
+}
+.confirm__error {
+  margin: 0.9rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(224, 128, 111, 0.12);
+  color: #f1a493;
+  font-size: 0.88rem;
+}
+.confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+.confirm__actions .btn {
+  justify-content: center;
+  width: 100%;
+}
+.confirm__go {
+  background: var(--gold-grad);
+  color: var(--ink);
+  border-color: transparent;
+}
+.confirm__go--danger {
+  background: #c4493a;
+  color: #fff;
+}
+.confirm__go--danger:hover:not(:disabled) {
+  background: #d4574a;
+}
+
+@media (max-width: 560px) {
+  .confirm {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .confirm__panel {
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(1.5rem + var(--safe-bottom));
+    animation-name: confirm-up;
+  }
+  .confirm__actions {
+    grid-template-columns: 1fr;
+  }
+  /* En celular la acción va arriba y "volver" abajo, como las hojas de acciones del teléfono */
+  .confirm__go {
+    order: -1;
+  }
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes confirm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+@keyframes confirm-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm,
+  .confirm__panel {
+    animation: none;
+  }
+}

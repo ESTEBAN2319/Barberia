@@ -2,8 +2,8 @@
   <defs>
     <clipPath id="pole"><rect x="196" y="110" width="120" height="292" rx="22"/></clipPath>
     <pattern id="stripes" width="72" height="72" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-      <rect width="72" height="72" fill="#efe7da"/>
-      <rect width="72" height="28" fill="#b23a26"/>
+      <rect width="72" height="72" fill="#ead08f"/>
+      <rect width="72" height="28" fill="#8a6a24"/>
     </pattern>
   </defs>
   <rect width="512" height="512" rx="112" fill="#14110f"/>

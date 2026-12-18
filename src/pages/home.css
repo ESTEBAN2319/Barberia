@@ -548,6 +548,17 @@
 .branch__addr {
   margin: 1rem 0 0;
   font-weight: 560;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.branch__addr a {
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--gold-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .branch__map {
   margin-top: 1rem;

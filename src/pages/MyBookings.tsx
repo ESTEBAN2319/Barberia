@@ -1,8 +1,10 @@
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import ConfirmDialog from '../components/ConfirmDialog'
 import Ticket from '../components/Ticket'
 import { api, type Booking } from '../lib/api'
 import { useMyBookings } from '../lib/bookings'
-import { isoDate } from '../lib/format'
+import { fromIsoDate, isoDate, longDate, time12 } from '../lib/format'
 import { useQuery } from '../lib/hooks'
 import { whatsappToShop } from '../lib/share'
 import './mybookings.css'
@@ -13,6 +15,8 @@ export default function MyBookings() {
   const { data: bookings = [], loading } = useMyBookings()
   const { data: barbers = [] } = useQuery(() => api.listBarbers(), [])
   const nameOf = (id: string | null) => barbers.find((b) => b.id === id)?.name
+  const [asking, setAsking] = useState<Booking | null>(null)
+  const closeAsk = useCallback(() => setAsking(null), [])
   const today = isoDate(new Date())
   const upcoming = bookings.filter((b) => b.date >= today && b.status === 'confirmada').sort(byDate)
   const past = bookings
@@ -45,9 +49,7 @@ export default function MyBookings() {
               <button
                 type="button"
                 className="btn btn--ghost btn--sm mine__cancel"
-                onClick={() => {
-                  if (confirm('¿Cancelar este turno? La hora quedará libre para otra persona.')) api.cancelBooking(b.id)
-                }}
+                onClick={() => setAsking(b)}
               >
                 Cancelar
               </button>
@@ -55,6 +57,26 @@ export default function MyBookings() {
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={asking !== null}
+        title="¿Cancelar tu turno?"
+        confirmLabel="Sí, cancelar"
+        cancelLabel="No, conservarlo"
+        onConfirm={() => asking && api.cancelBooking(asking.id)}
+        onClose={closeAsk}
+        consequence="La hora queda libre para otra persona. Si luego quieres venir, tendrás que reservar de nuevo."
+      >
+        {asking && (
+          <>
+            <strong>{asking.serviceNames.join(' + ')}</strong>
+            <span className="muted">
+              {longDate(fromIsoDate(asking.date))} · {time12(asking.time)}
+              {nameOf(asking.barberId) ? ` · con ${nameOf(asking.barberId)}` : ''}
+            </span>
+          </>
+        )}
+      </ConfirmDialog>
 
       {past.length > 0 && (
         <>

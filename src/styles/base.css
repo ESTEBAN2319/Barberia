@@ -185,10 +185,9 @@ textarea {
 .pole {
   background: repeating-linear-gradient(
     -55deg,
-    var(--paper) 0 14px,
-    var(--pole-red) 14px 28px,
-    var(--paper) 28px 34px,
-    var(--navy) 34px 40px
+    var(--gold-light) 0 12px,
+    var(--gold-deep) 12px 24px,
+    #16130e 24px 30px
   );
   background-size: 100% 200%;
   animation: pole 9s linear infinite;

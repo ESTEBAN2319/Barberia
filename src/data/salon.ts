@@ -16,7 +16,8 @@ export interface Branch {
   city: string
   address: string
   whatsapp: string
-  mapsQuery: string
+  /** Ficha del negocio en Google Maps: el pin y la ruta van al local, no a una dirección adivinada. */
+  maps: { name: string; placeId: string; lat: number; lng: number }
   hours: Hours
   blurb: string
   /** Imagen de marca de la sede */
@@ -44,7 +45,7 @@ export const branches: Branch[] = [
     city: 'Duitama',
     address: 'Calle 15 # 12-57',
     whatsapp: WHATSAPP,
-    mapsQuery: 'Calle 15 # 12-57, Duitama, Boyacá',
+    maps: { name: 'Chicago Barber estudio', placeId: 'ChIJ02NVKAA_ao4RIPAd7PK81XM', lat: 5.8296469, lng: -73.035309 },
     hours: {
       0: ['10:00', '18:00'],
       1: ['09:00', '19:00'],
@@ -64,7 +65,7 @@ export const branches: Branch[] = [
     city: 'Cerinza',
     address: 'Calle 6 # 7-35',
     whatsapp: WHATSAPP,
-    mapsQuery: 'Calle 6 # 7-35, Cerinza, Boyacá',
+    maps: { name: 'Utopía barbería estudio', placeId: 'ChIJ1WC3gyg7ao4R_gaixbJnjx4', lat: 5.9554424, lng: -72.949485 },
     hours: {
       0: ['12:00', '19:00'],
       1: ['10:00', '20:00'],
@@ -136,3 +137,18 @@ export const servicesByBranch: Record<BranchId, Service[]> = {
 }
 
 export const getBranch = (id: BranchId) => branches.find((b) => b.id === id)!
+
+/** Abre la ficha del local en Google Maps (fotos, reseñas, horario). */
+export function mapsPlaceUrl(b: Branch): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.maps.name)}&query_place_id=${b.maps.placeId}`
+}
+
+/** Ruta desde donde esté la persona hasta el local. */
+export function mapsDirectionsUrl(b: Branch): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${b.maps.lat},${b.maps.lng}&destination_place_id=${b.maps.placeId}`
+}
+
+/** Mapa incrustado con el pin en el local. */
+export function mapsEmbedUrl(b: Branch): string {
+  return `https://maps.google.com/maps?q=${b.maps.lat},${b.maps.lng}&z=17&hl=es&output=embed`
+}

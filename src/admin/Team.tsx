@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { Navigate } from 'react-router-dom'
 import { PlusIcon, XIcon } from '../components/icons'
 import { branches, type BranchId } from '../data/salon'
@@ -162,6 +163,8 @@ function AddForm({ onDone, onCreated }: { onDone: () => void; onCreated: (email:
 
 function MemberCard({ s, isMe }: { s: Staff; isMe: boolean }) {
   const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const closeAsk = useCallback(() => setAsking(false), [])
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
     try {
@@ -212,15 +215,37 @@ function MemberCard({ s, isMe }: { s: Staff; isMe: boolean }) {
             type="button"
             className="btn btn--ghost btn--sm btn--danger"
             disabled={busy}
-            onClick={() =>
-              confirm(`¿Eliminar a ${s.name}? Ya no podrá entrar. Sus turnos pasados se conservan sin barbero asignado.`) &&
-              run(() => api.removeStaff(s.id))
-            }
+            onClick={() => setAsking(true)}
           >
             Eliminar
           </button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={asking}
+        title={`¿Eliminar a ${s.name}?`}
+        confirmLabel="Sí, eliminar"
+        cancelLabel="No, dejarlo"
+        onConfirm={() => api.removeStaff(s.id)}
+        onClose={closeAsk}
+        consequence={
+          <>
+            Ya no podrá entrar al panel ni recibir reservas. Sus turnos pasados se conservan sin barbero asignado.
+            {s.active && (
+              <>
+                <br />
+                ¿Solo se ausenta un tiempo? Mejor usa <strong>Desactivar</strong>: se puede reactivar después.
+              </>
+            )}
+          </>
+        }
+      >
+        <strong>{s.name}</strong>
+        <span className="muted">
+          {s.role === 'owner' ? 'Jefe' : 'Barbero'} · {s.email}
+        </span>
+      </ConfirmDialog>
     </article>
   )
 }

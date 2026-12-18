@@ -88,3 +88,11 @@ export const LockIcon = () => (
     <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2" />
   </svg>
 )
+
+export const MoneyIcon = () => (
+  <svg {...base}>
+    <rect x="3" y="6.5" width="18" height="11" rx="2" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6.5 9.5v5M17.5 9.5v5" />
+  </svg>
+)

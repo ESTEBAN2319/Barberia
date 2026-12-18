@@ -1,5 +1,5 @@
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CalendarIcon, LogoutIcon, ScissorsIcon, UserIcon, UsersIcon } from '../components/icons'
+import { CalendarIcon, LogoutIcon, MoneyIcon, ScissorsIcon, UserIcon, UsersIcon } from '../components/icons'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import './admin.css'
@@ -15,6 +15,7 @@ export default function AdminLayout() {
   const links = [
     { to: '/admin', label: 'Agenda', icon: <CalendarIcon />, end: true },
     { to: '/admin/clientes', label: 'Clientes', icon: <UsersIcon /> },
+    { to: '/admin/ganancias', label: 'Ganancias', icon: <MoneyIcon /> },
     ...(isOwner ? [{ to: '/admin/equipo', label: 'Equipo', icon: <ScissorsIcon /> }] : []),
     { to: '/admin/cuenta', label: 'Mi cuenta', icon: <UserIcon /> },
   ]

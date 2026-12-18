@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Img from '../components/Img'
-import { branches, getBranch, servicesByBranch, type BranchId, type Service } from '../data/salon'
+import { branches, getBranch, mapsDirectionsUrl, mapsEmbedUrl, mapsPlaceUrl, servicesByBranch, type BranchId, type Service } from '../data/salon'
 import { api } from '../lib/api'
 import { duration, money } from '../lib/format'
 import { useQuery } from '../lib/hooks'
@@ -254,11 +254,16 @@ function Branches() {
                   <span className="branch__city">{b.city}</span>
                   <h3 className="serif branch__name">{b.name}</h3>
                   <p className="branch__blurb">{b.blurb}</p>
-                  <p className="branch__addr">{b.address}</p>
+                  <p className="branch__addr">
+                    {b.address}, {b.city}
+                    <a href={mapsPlaceUrl(b)} target="_blank" rel="noreferrer">
+                      Ver en Google Maps ↗
+                    </a>
+                  </p>
                   <div className="branch__map">
                     <iframe
                       title={`Mapa de ${b.name}`}
-                      src={`https://maps.google.com/maps?q=${encodeURIComponent(b.mapsQuery)}&z=17&hl=es&output=embed`}
+                      src={mapsEmbedUrl(b)}
                       loading="lazy"
                       referrerPolicy="no-referrer-when-downgrade"
                       allowFullScreen
@@ -278,7 +283,7 @@ function Branches() {
                     </Link>
                     <a
                       className="btn btn--ghost"
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.mapsQuery)}`}
+                      href={mapsDirectionsUrl(b)}
                       target="_blank"
                       rel="noreferrer"
                     >
