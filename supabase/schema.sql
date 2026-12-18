@@ -76,6 +76,15 @@ create policy bookings_update on public.bookings for update to authenticated
   using (public.is_owner() or (public.is_staff() and barber_id = auth.uid()));
 -- los clientes (anónimos) no tocan la tabla directo: usan las funciones de abajo
 
+-- Permisos de tabla. Los proyectos nuevos de Supabase ya no los dan solos: sin esto
+-- el panel falla con "permission denied for table staff". Las reglas RLS de arriba
+-- siguen decidiendo qué filas ve cada uno. Los anónimos no reciben ningún permiso.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.staff    to authenticated;
+grant select, update                 on public.bookings to authenticated;
+grant execute on function public.is_owner() to authenticated;
+grant execute on function public.is_staff() to authenticated;
+
 -- ---------- Funciones públicas (para clientes sin cuenta) ----------
 
 -- Barberos visibles para reservar (sin correo ni teléfono)

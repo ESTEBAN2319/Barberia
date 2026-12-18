@@ -70,6 +70,8 @@ function fail(error: { message: string } | null): never {
     throw new ApiError('Tu correo aún no está confirmado. Abre el correo que te llegó (revisa también spam) y toca el enlace.', 'auth')
   if (/rate limit|too many/i.test(msg)) throw new ApiError('Se enviaron demasiados correos seguidos. Espera unos minutos e intenta de nuevo.', 'invalid')
   if (msg.includes('already registered')) throw new ApiError('Ya existe una cuenta con ese correo.', 'invalid')
+  if (msg.includes('permission denied'))
+    throw new ApiError('La base de datos no tiene los permisos del panel. Corre de nuevo supabase/schema.sql en el SQL Editor.', 'forbidden')
   if (msg.includes('row-level security')) throw new ApiError('No tienes permiso para hacer esto.', 'forbidden')
   throw new ApiError(msg || 'Algo salió mal. Intenta de nuevo.')
 }
