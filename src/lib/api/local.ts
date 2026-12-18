@@ -4,7 +4,7 @@
 
 import { servicesByBranch, type BranchId } from '../../data/salon'
 import { isoDate } from '../format'
-import { activeStatus, firstFree, makeCode } from './shared'
+import { activeStatus, firstFree, makeCode, uid } from './shared'
 import { ApiError, type Api, type Booking, type NewBooking, type NewStaff, type Staff } from './types'
 
 type StoredStaff = Staff & { password: string }
@@ -54,7 +54,7 @@ function seed() {
   const mk = (barberId: string, branchId: BranchId, d: number, time: string, serviceIds: string[], name: string, phone: string, status: Booking['status'] = 'confirmada'): Booking => {
     const svcs = servicesByBranch[branchId].filter((s) => serviceIds.includes(s.id))
     return {
-      id: crypto.randomUUID(),
+      id: uid(),
       code: makeCode(),
       branchId,
       barberId,
@@ -144,7 +144,7 @@ export function createLocalApi(): Api {
       const booking: Booking = {
         ...input,
         barberId,
-        id: crypto.randomUUID(),
+        id: uid(),
         code: makeCode(),
         status: 'confirmada',
         createdAt: new Date().toISOString(),
@@ -220,7 +220,7 @@ export function createLocalApi(): Api {
       if (all.some((s) => s.email.toLowerCase() === input.email.toLowerCase())) {
         throw new ApiError('Ya existe alguien con ese correo.', 'invalid')
       }
-      const s: StoredStaff = { ...input, email: input.email.trim().toLowerCase(), id: crypto.randomUUID(), active: true }
+      const s: StoredStaff = { ...input, email: input.email.trim().toLowerCase(), id: uid(), active: true }
       write(K.staff, [...all, s])
       return strip(s)
     },
