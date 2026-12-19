@@ -59,7 +59,10 @@ function Hero({ reviews }: { reviews: ReviewsData }) {
                   <span className="serif">{b.short}</span>
                   <small>{b.city}</small>
                 </span>
-                <span className="board-row__status">{st.label}</span>
+                <span className="board-row__status">
+                  <b className={st.open ? 'is-open' : ''}>{st.state}</b>
+                  {st.detail && <span>{st.detail}</span>}
+                </span>
                 <span className="board-row__go" aria-hidden>
                   →
                 </span>

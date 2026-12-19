@@ -34,17 +34,22 @@ function StatusStrip() {
   return (
     <div className="strip">
       <div className="wrap strip__inner">
-        <ul className="strip__list">
-          {states.map(({ b, st }) => (
-            <li key={b.id} className={st.open ? 'is-open' : ''}>
-              <span className="strip__dot" aria-hidden />
-              <strong>{b.short}</strong>
-              <span className="strip__city">{b.city}</span>
-              <span className="strip__state">{st.label}</span>
-              <span className="strip__short">{st.open ? 'Abierto' : 'Cerrado'}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="strip__track">
+          <div className="strip__marquee">
+            {[0, 1].map((copy) => (
+              <ul key={copy} className="strip__list" aria-hidden={copy === 1 || undefined}>
+                {states.map(({ b, st }) => (
+                  <li key={b.id} className={st.open ? 'is-open' : ''}>
+                    <span className="strip__dot" aria-hidden />
+                    <strong>{b.short}</strong>
+                    <span className="strip__city">{b.city}</span>
+                    <span className="strip__state">{st.label}</span>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
         <a className="strip__wa" href={`https://wa.me/${branches[0].whatsapp}`} target="_blank" rel="noreferrer">
           <WhatsAppIcon size={14} />
           <span>Escríbenos</span>

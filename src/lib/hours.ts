@@ -23,24 +23,37 @@ function bogotaWallClock(d: Date): Date {
   return new Date(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'))
 }
 
-export function openStatus(branch: Branch, at = new Date()): { open: boolean; label: string } {
+export type OpenStatus = {
+  open: boolean
+  /** Frase completa: "Abierto hasta las 7:00 p. m." */
+  label: string
+  /** Palabra corta: "Abierto" / "Cerrado" */
+  state: string
+  /** El resto de la frase: "hasta las 7:00 p. m.", "abre mañana a las 9:00 a. m." */
+  detail: string
+}
+
+export function openStatus(branch: Branch, at = new Date()): OpenStatus {
   const now = bogotaWallClock(at)
   const today = branch.hours[now.getDay()]
   const nowMin = now.getHours() * 60 + now.getMinutes()
   if (today && nowMin >= toMin(today[0]) && nowMin < toMin(today[1])) {
-    return { open: true, label: `Abierto hasta las ${time12(today[1])}` }
+    const detail = `hasta las ${time12(today[1])}`
+    return { open: true, label: `Abierto ${detail}`, state: 'Abierto', detail }
   }
   if (today && nowMin < toMin(today[0])) {
-    return { open: false, label: `Abre hoy a las ${time12(today[0])}` }
+    const detail = `abre hoy a las ${time12(today[0])}`
+    return { open: false, label: `Abre hoy a las ${time12(today[0])}`, state: 'Cerrado', detail }
   }
   for (let i = 1; i <= 7; i++) {
     const next = branch.hours[(now.getDay() + i) % 7]
     if (next) {
       const when = i === 1 ? 'mañana' : `el ${DAY_NAMES[(now.getDay() + i) % 7].toLowerCase()}`
-      return { open: false, label: `Abre ${when} a las ${time12(next[0])}` }
+      const detail = `abre ${when} a las ${time12(next[0])}`
+      return { open: false, label: `Abre ${when} a las ${time12(next[0])}`, state: 'Cerrado', detail }
     }
   }
-  return { open: false, label: 'Cerrado' }
+  return { open: false, label: 'Cerrado', state: 'Cerrado', detail: '' }
 }
 
 /** Agrupa días con el mismo horario: "Lun – Sáb · 9:00 a. m. – 7:00 p. m." */
