@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Img from '../components/Img'
@@ -205,9 +206,30 @@ function Method() {
   return (
     <section className="method">
       <div className="wrap method__grid">
-        <div className="method__media">
+        <figure className="method__media">
           <Img name="perfil" alt="Corte terminado con barba perfilada" sizes="(max-width: 860px) 100vw, 40vw" />
-        </div>
+          <span className="method__corner method__corner--tl" aria-hidden />
+          <span className="method__corner method__corner--tr" aria-hidden />
+          <span className="method__corner method__corner--bl" aria-hidden />
+          <span className="method__corner method__corner--br" aria-hidden />
+          <ul className="method__marks" aria-label="Lo que trabajamos en este corte">
+            {[
+              ['Volumen arriba', 'mark--hair'],
+              ['Degradado bajo', 'mark--fade'],
+              ['Contorno limpio', 'mark--line'],
+              ['Barba perfilada', 'mark--beard'],
+            ].map(([t, c], i) => (
+              <li key={t} className={`mark ${c}`} style={{ '--i': i } as React.CSSProperties}>
+                <span className="mark__dot" aria-hidden />
+                <span className="mark__label">{t}</span>
+              </li>
+            ))}
+          </ul>
+          <figcaption className="method__caption">
+            <span className="method__caption-kicker">Diseñado sobre su rostro</span>
+            <span className="serif">Perfil, barba y degradado en un mismo trazo.</span>
+          </figcaption>
+        </figure>
         <div>
           <p className="eyebrow">Visagismo</p>
           <h2 className="serif section-title">
